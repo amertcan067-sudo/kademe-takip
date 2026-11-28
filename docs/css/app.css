@@ -631,22 +631,22 @@ details[open] > :not(summary) { animation: bolumAc 200ms var(--ease-out); }
 }
 
 /* ================================================================
-   FORM ALANLARI: ARKA PLANLA UYUMLU SICAK ZEMİN + ORTASINDAN GEÇEN İNCE IŞIK (proje sahibinin isteği)
-   Krem-şeftali zemin, yumuşak turuncu kenar. İnce çapraz ışık 6 sn'de bir soldan sağa geçer
-   (düğmelerle aynı ritim). Kutuya odaklanınca ışık durur ki yazarken dikkat dağılmasın.
+   FORM ALANLARI: ARKA PLANLA UYUMLU SICAK ZEMİN + YUMUŞAK KAYAN IŞILTI (proje sahibinin isteği)
+   Krem-şeftali zemin, yumuşak turuncu kenar. Geniş ve hafif bir ışıltı 9 sn'lik turla kesintisiz
+   kayar (keskin çizgi yok). Kutuya odaklanınca durur ki yazarken dikkat dağılmasın.
    ================================================================ */
 input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="tel"],
 input[type="search"], select, textarea {
   background-color: rgba(255, 246, 234, .92);
-  background-image: linear-gradient(105deg, rgba(255, 255, 255, 0) 47.5%, rgba(255, 214, 150, .55) 48.8%, #FFFFFF 50%, rgba(255, 214, 150, .55) 51.2%, rgba(255, 255, 255, 0) 52.5%);
-  background-size: 300% 100%; background-repeat: no-repeat; background-position: 150% 0;
+  /* Keskin çizgi yok: geniş, düşük karşıtlıklı yumuşak bir ışıltı sürekli ve yavaşça kayar */
+  background-image: linear-gradient(90deg, rgba(255, 238, 222, 0) 0%, rgba(255, 252, 247, .85) 25%, rgba(255, 238, 222, 0) 50%, rgba(255, 252, 247, .85) 75%, rgba(255, 238, 222, 0) 100%);
+  background-size: 200% 100%; background-repeat: repeat-x; background-position: 0% 0;
   border-color: #E8C39C; color: #2B1D10;
-  animation: alanIsik 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: alanIsik 9s linear infinite;
 }
 @keyframes alanIsik {
-  0% { background-position: 150% 0; }
-  40% { background-position: -50% 0; }
-  100% { background-position: -50% 0; }
+  from { background-position: 0% 0; }
+  to { background-position: -200% 0; }
 }
 input::placeholder, textarea::placeholder { color: #A8835F; }
 input:hover, select:hover, textarea:hover { border-color: #D9A672; }
