@@ -14,6 +14,10 @@
   --yazi: #1b2430;
   --yaricap: 10px;
   --dokunma: 48px;
+  /* Animasyon eğrileri (yerleşik ease-out arayüz için zayıf kalır) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 * { box-sizing: border-box; }
@@ -306,7 +310,93 @@ details.diger > summary {
   .iki-sutun { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .bildirim-oge { animation: belir .15s ease-out; }
-  @keyframes belir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* ================================================================
+   ANİMASYONLAR
+   Kural: yalnızca transform ve opacity; arayüzde 120–250 ms; ease-in yok.
+   Liste ekle/çıkar ve bildirimler: AutoAnimate (js/ekranlar.js → listeAnimasyonu).
+   ================================================================ */
+
+/* Düğme basma geri bildirimi (dokunmatikte de çalışır) */
+.btn, .kutucuk, .secenek {
+  transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.btn:active:not(:disabled), .secenek:active { transform: scale(0.97); }
+.kutucuk:active { transform: scale(0.97); }
+
+/* Fare ile üzerine gelme yalnızca gerçek fare olan cihazlarda (dokunmatikte sahte hover olmasın) */
+@media (hover: hover) and (pointer: fine) {
+  .kutucuk:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(31, 58, 95, .12); }
+  .btn:hover:not(:disabled) { box-shadow: 0 2px 8px rgba(46, 109, 164, .18); }
+  .tablo tr.tiklanir td { transition: background-color 150ms ease; }
+}
+
+/* Kaydediliyor… düğmesinde dönen gösterge (sunucu 2–4 sn sürebiliyor) */
+.btn[aria-busy="true"]::before {
+  content: ''; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: don 700ms linear infinite;
+}
+
+/* Yükleniyor yazısı: dönen gösterge */
+.yukleniyor::before {
+  content: ''; display: block; width: 28px; height: 28px; margin: 0 auto 10px; border-radius: 50%;
+  border: 3px solid var(--cizgi); border-top-color: var(--vurgu);
+  animation: don 800ms linear infinite;
+}
+@keyframes don { to { transform: rotate(360deg); } }
+
+/* Ekran geçişi: yeni ekran hafifçe yukarı kayarak belirir */
+.ekran { animation: ekranGir 200ms var(--ease-out) both; }
+@keyframes ekranGir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Ana menü kutucukları: oturumdaki ilk açılışta sırayla (40 ms arayla) belirir */
+.kutucuklar.ilk > * { animation: kutucukGir 220ms var(--ease-out) both; }
+.kutucuklar.ilk > :nth-child(2) { animation-delay: 40ms; }
+.kutucuklar.ilk > :nth-child(3) { animation-delay: 80ms; }
+.kutucuklar.ilk > :nth-child(4) { animation-delay: 120ms; }
+.kutucuklar.ilk > :nth-child(5) { animation-delay: 160ms; }
+.kutucuklar.ilk > :nth-child(6) { animation-delay: 200ms; }
+.kutucuklar.ilk > :nth-child(7) { animation-delay: 240ms; }
+.kutucuklar.ilk > :nth-child(8) { animation-delay: 280ms; }
+.kutucuklar.ilk > :nth-child(9) { animation-delay: 320ms; }
+@keyframes kutucukGir { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* Aramalı liste açılırı: kutunun altından açılır (köken üstte) */
+.secim-liste:not([hidden]) { transform-origin: top center; animation: acilir 150ms var(--ease-out); }
+@keyframes acilir { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* Açılır bölümler (Diğer bilgiler, Fatura bilgisi gir…) */
+details[open] > :not(summary) { animation: bolumAc 200ms var(--ease-out); }
+@keyframes bolumAc { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+details > summary { transition: color 150ms ease; }
+
+/* Onay penceresi: perde solar, pencere ortadan hafifçe büyür; kapanırken daha hızlı */
+.perde { animation: perdeAc 200ms ease-out; }
+.perde .pencere { animation: pencereAc 200ms var(--ease-out); }
+.perde.kapaniyor { animation: perdeKapa 150ms ease-out forwards; }
+.perde.kapaniyor .pencere { animation: pencereKapa 150ms var(--ease-out) forwards; }
+@keyframes perdeAc { from { opacity: 0; } to { opacity: 1; } }
+@keyframes perdeKapa { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pencereAc { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes pencereKapa { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
+
+/* Sürüm şeridi alttan, çevrimdışı uyarısı üstten kayar (nadir olaylar) */
+.surum-serit:not([hidden]) { animation: altanGir 300ms var(--ease-drawer); }
+@keyframes altanGir { from { transform: translateY(100%); } to { transform: none; } }
+.cevrimdisi:not([hidden]) { animation: ustenGir 250ms var(--ease-out); }
+@keyframes ustenGir { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+
+/* Fotoğraf küçük resmi yüklenince solarak gelir */
+.foto img { animation: solarakGir 200ms ease-out; }
+@keyframes solarakGir { from { opacity: 0; } to { opacity: 1; } }
+
+/* "Hareketi azalt" açık olan kullanıcılar: hareket yok, yalnızca yumuşak solma */
+@media (prefers-reduced-motion: reduce) {
+  .ekran, .kutucuklar.ilk > *, .secim-liste:not([hidden]), details[open] > :not(summary),
+  .perde .pencere, .surum-serit:not([hidden]), .cevrimdisi:not([hidden]) {
+    animation: solarakGir 150ms ease-out both;
+  }
+  .perde.kapaniyor .pencere { animation: perdeKapa 120ms ease-out forwards; }
+  .btn:active:not(:disabled), .secenek:active, .kutucuk:active, .kutucuk:hover { transform: none; }
+  .btn[aria-busy="true"]::before, .yukleniyor::before { animation-duration: 1600ms; }
 }

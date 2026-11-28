@@ -139,6 +139,40 @@
   }
 
   /* ================================================================== */
+  /* Liste animasyonu (AutoAnimate – vendor/auto-animate.js, MIT)       */
+  /* ================================================================== */
+
+  const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+  const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+  const hareketAzalt = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /**
+   * Bir kabın doğrudan çocukları eklenince/çıkınca/yer değiştirince yumuşak animasyon.
+   * tur: 'liste' (satırlar, kartlar) | 'bildirim' (alttan gelen bildirimler)
+   * Kütüphanenin varsayılan "ease-in" girişi yerine kendi eğrilerimiz kullanılır.
+   */
+  function listeAnimasyonu(kap, tur) {
+    if (!kap || typeof window.autoAnimate !== 'function' || hareketAzalt()) return;
+    const bildirim = tur === 'bildirim';
+    const gizli = bildirim ? 'translateY(100%)' : 'translateY(8px)';
+    window.autoAnimate(kap, (el, eylem, eski, yeni) => {
+      if (eylem === 'add') {
+        return new KeyframeEffect(el, [{ opacity: 0, transform: gizli }, { opacity: 1, transform: 'none' }],
+          { duration: bildirim ? 220 : 200, easing: EASE_OUT });
+      }
+      if (eylem === 'remove') {
+        return new KeyframeEffect(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: gizli }],
+          { duration: 150, easing: EASE_OUT });
+      }
+      // remain: kalan öğeler yeni yerlerine kayar (FLIP)
+      const dx = eski.left - yeni.left;
+      const dy = eski.top - yeni.top;
+      return new KeyframeEffect(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: 220, easing: EASE_IN_OUT });
+    });
+  }
+
+  /* ================================================================== */
   /* Bildirim ve onay penceresi                                         */
   /* ================================================================== */
 
@@ -162,7 +196,12 @@
           h('div', { class: 'dugmeler' }, hayir, evet)));
       function bitir(sonuc) {
         document.removeEventListener('keydown', tus);
-        perde.remove();
+        // Kapanış animasyonu (150 ms), sonra kaldır. animationend gelmezse zaman aşımıyla yine kaldır.
+        perde.classList.add('kapaniyor');
+        let kaldirildi = false;
+        const kaldir = () => { if (!kaldirildi) { kaldirildi = true; perde.remove(); } };
+        perde.addEventListener('animationend', (e) => { if (e.target === perde) kaldir(); });
+        setTimeout(kaldir, 250);
         if (onceki && onceki.focus) onceki.focus();
         coz(sonuc);
       }
@@ -291,6 +330,7 @@
         if (!this.zorunlulariKontrolEt()) return;
         const eskiMetin = dugme.textContent;
         dugme.disabled = true;
+        dugme.setAttribute('aria-busy', 'true');
         dugme.textContent = 'Kaydediliyor…';
         try {
           await is();
@@ -299,6 +339,7 @@
           this.hataGoster(h);
         } finally {
           dugme.disabled = false;
+          dugme.removeAttribute('aria-busy');
           dugme.textContent = eskiMetin;
         }
       });
@@ -461,6 +502,29 @@
       }, sutunlar.map((s) => h('td', { class: s.sinif || null, 'data-etiket': s.baslik }, s.deger(r)))))));
   }
 
+  /**
+   * Aramayla süzülen tablo: satırlar bir kez oluşturulur, süzünce yalnızca görünürlük değişir.
+   * Böylece eşleşmeyen satırlar sönerek çıkar, kalanlar yerine kayar (her harfte tablo baştan çizilmez).
+   * Döner: { kok, suz(kosul) }
+   */
+  function suzulenTablo(sutunlar, liste, tikla, bosMetin) {
+    const t = tablo(sutunlar, liste, tikla);
+    const govde = t.tBodies[0];
+    const satirlar = Array.from(govde.children);
+    const bos = bosMesaj(bosMetin);
+    bos.hidden = true;
+    listeAnimasyonu(govde, 'liste');
+    return {
+      kok: h('div', null, t, bos),
+      suz(kosul) {
+        const gorunen = satirlar.filter((tr, i) => kosul(liste[i]));
+        govde.replaceChildren(...gorunen);
+        t.hidden = !gorunen.length;
+        bos.hidden = !!gorunen.length;
+      }
+    };
+  }
+
   function bosMesaj(metin) {
     return h('p', { class: 'soluk' }, metin);
   }
@@ -582,7 +646,10 @@
       }, h('span', { class: 'kutucuk-simge', 'aria-hidden': 'true' }, '⚙'), 'Tanımlar', h('span', { class: 'kutucuk-ek' }, 'Araç / Parça / Firma ekle'));
       kutular.push(tanim);
     }
-    kap.appendChild(h('nav', { class: 'kutucuklar', 'aria-label': 'Ana menü' }, kutular));
+    // Kutucuklar oturumdaki ilk açılışta sırayla belirir; sonraki girişlerde beklemeden gelir.
+    let ilk = false;
+    try { ilk = !sessionStorage.getItem('kt_menu_goruldu'); sessionStorage.setItem('kt_menu_goruldu', '1'); } catch (e) { /* yok say */ }
+    kap.appendChild(h('nav', { class: 'kutucuklar' + (ilk ? ' ilk' : ''), 'aria-label': 'Ana menü' }, kutular));
     if (altMenu) kap.appendChild(altMenu);
   }
 
@@ -680,10 +747,17 @@
     const onizleme = h('div', { class: 'fotolar' });
     const dosyaGirisi = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
     const fotoDugme = h('button', { type: 'button', class: 'btn', onclick: () => dosyaGirisi.click() }, '📷 Fotoğraf ekle');
+    listeAnimasyonu(onizleme, 'liste');
     function fotoCiz() {
-      onizleme.replaceChildren(...fotolar.map((ft, i) => h('div', { class: 'foto' },
-        h('img', { src: ft.onizleme, alt: 'Fotoğraf ' + (i + 1) }),
-        h('button', { type: 'button', class: 'foto-kaldir', 'aria-label': 'Fotoğraf ' + (i + 1) + ' kaldır', onclick: () => { fotolar.splice(i, 1); fotoCiz(); } }, '×'))));
+      // Her fotoğrafın öğesi bir kez oluşturulur; böylece yalnızca eklenen/kaldırılan hareket eder.
+      fotolar.forEach((ft) => {
+        if (ft.el) return;
+        ft.el = h('div', { class: 'foto' },
+          h('img', { src: ft.onizleme, alt: 'Fotoğraf' }),
+          h('button', { type: 'button', class: 'foto-kaldir', 'aria-label': 'Fotoğrafı kaldır',
+            onclick: () => { fotolar.splice(fotolar.indexOf(ft), 1); fotoCiz(); } }, '×'));
+      });
+      onizleme.replaceChildren(...fotolar.map((ft) => ft.el));
       fotoDugme.hidden = fotolar.length >= 3;
     }
     dosyaGirisi.addEventListener('change', async () => {
@@ -1043,18 +1117,18 @@
     const sonuc = h('div');
     kap.appendChild(sonuc);
     const norm = (s) => String(s).replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/\s+/g, '');
+    const tumAraclar = veri().araclar || [];
+    const st = suzulenTablo([
+      { baslik: 'Kod', deger: (a) => h('a', { href: '#/arac/' + encodeURIComponent(a.aracId) }, a.aracId) },
+      { baslik: 'Plaka', deger: (a) => a.plaka },
+      { baslik: 'Tür', deger: (a) => a.tur },
+      { baslik: 'Sayaç', deger: (a) => [a.guncelKm !== null ? B.km(a.guncelKm) : '', a.guncelSaat !== null ? B.saat(a.guncelSaat) : ''].filter(Boolean).join(' · ') || '—', sinif: 'sayi' },
+      { baslik: 'Durum', deger: (a) => aracDurumRozet(a.durum) }
+    ], tumAraclar, (a) => { location.hash = '#/arac/' + encodeURIComponent(a.aracId); }, 'Araç bulunamadı.');
+    sonuc.appendChild(st.kok);
     function ciz() {
       const q = norm(arama.value);
-      const liste = (veri().araclar || []).filter((a) =>
-        (!durum.value || a.durum === durum.value) && (!q || norm(aracEtiketi(a)).includes(q)));
-      if (!liste.length) { sonuc.replaceChildren(bosMesaj('Araç bulunamadı.')); return; }
-      sonuc.replaceChildren(tablo([
-        { baslik: 'Kod', deger: (a) => h('a', { href: '#/arac/' + encodeURIComponent(a.aracId) }, a.aracId) },
-        { baslik: 'Plaka', deger: (a) => a.plaka },
-        { baslik: 'Tür', deger: (a) => a.tur },
-        { baslik: 'Sayaç', deger: (a) => [a.guncelKm !== null ? B.km(a.guncelKm) : '', a.guncelSaat !== null ? B.saat(a.guncelSaat) : ''].filter(Boolean).join(' · ') || '—', sinif: 'sayi' },
-        { baslik: 'Durum', deger: (a) => aracDurumRozet(a.durum) }
-      ], liste, (a) => { location.hash = '#/arac/' + encodeURIComponent(a.aracId); }));
+      st.suz((a) => (!durum.value || a.durum === durum.value) && (!q || norm(aracEtiketi(a)).includes(q)));
     }
     arama.addEventListener('input', ciz);
     durum.addEventListener('change', ciz);
@@ -1219,21 +1293,19 @@
     if (!liste || !kap.isConnected) return;
     const norm = (s) => String(s).replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
     const toplam = liste.reduce((t, p) => t + (Number(p.stokDegeri) || 0), 0);
+    const st = suzulenTablo([
+      { baslik: 'Kod', deger: (p) => p.parcaKodu },
+      { baslik: 'Ad', deger: (p) => p.parcaAdi },
+      { baslik: 'Stok', deger: (p) => B.sayi(p.stok), sinif: 'sayi' },
+      { baslik: 'Birim', deger: (p) => p.birim },
+      { baslik: 'Ort. maliyet', deger: (p) => B.para(p.ortMaliyet), sinif: 'sayi' },
+      { baslik: 'Stok değeri', deger: (p) => B.para(p.stokDegeri), sinif: 'sayi' },
+      { baslik: 'Durum', deger: (p) => (p.kritik ? rozet('Kritik', 'hata') : rozet('Yeterli', 'basari')) }
+    ], liste, null, 'Parça bulunamadı.');
+    sonuc.append(st.kok, h('p', null, h('strong', null, 'Toplam stok değeri: '), B.para(toplam)));
     function ciz() {
       const q = norm(arama.value.trim());
-      const s = liste.filter((p) => !q || norm(p.parcaKodu + ' ' + p.parcaAdi).includes(q));
-      if (!s.length) { sonuc.replaceChildren(bosMesaj('Parça bulunamadı.')); return; }
-      sonuc.replaceChildren(
-        tablo([
-          { baslik: 'Kod', deger: (p) => p.parcaKodu },
-          { baslik: 'Ad', deger: (p) => p.parcaAdi },
-          { baslik: 'Stok', deger: (p) => B.sayi(p.stok), sinif: 'sayi' },
-          { baslik: 'Birim', deger: (p) => p.birim },
-          { baslik: 'Ort. maliyet', deger: (p) => B.para(p.ortMaliyet), sinif: 'sayi' },
-          { baslik: 'Stok değeri', deger: (p) => B.para(p.stokDegeri), sinif: 'sayi' },
-          { baslik: 'Durum', deger: (p) => (p.kritik ? rozet('Kritik', 'hata') : rozet('Yeterli', 'basari')) }
-        ], s),
-        h('p', null, h('strong', null, 'Toplam stok değeri: '), B.para(toplam)));
+      st.suz((p) => !q || norm(p.parcaKodu + ' ' + p.parcaAdi).includes(q));
     }
     arama.addEventListener('input', ciz);
     ciz();
@@ -1421,7 +1493,7 @@
       : bosMesaj('Dış serviste araç yok.'));
   }
 
-  window.KT_UI = { h, bildir, onayIste, rozet };
+  window.KT_UI = { h, bildir, onayIste, rozet, listeAnimasyonu };
   window.KT_EKRAN = {
     giris, ana, sayac, yakit, isEmriYeni, isEmriListe, isEmriDetay,
     araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar

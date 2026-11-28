@@ -134,7 +134,7 @@
     if (rota[3] && girisli) { location.replace('#/ana'); return; }
 
     const icerik = document.getElementById('icerik');
-    const kap = h('div');
+    const kap = h('div', { class: 'ekran' }); // giriş animasyonu: css/app.css .ekran
     icerik.replaceChildren(kap);
 
     // aktif menü bağlantısı
@@ -259,6 +259,7 @@
 
   async function basla() {
     swKaydet();
+    UI.listeAnimasyonu(document.getElementById('bildirim'), 'bildirim');
     baglantiDurumu();
     window.addEventListener('hashchange', ciz);
 

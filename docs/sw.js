@@ -3,7 +3,7 @@
 //
 // ÖNEMLİ: Güncelleme yaptığınızda bu SURUM'u config.js'deki SURUM ile aynı değere getirin.
 // Tarayıcı yeni sürümü ancak bu dosya değiştiğinde fark eder.
-const SURUM = '1.0.3';
+const SURUM = '1.0.4';
 const ONBELLEK = 'kt-' + SURUM;
 
 const KABUK = [
@@ -12,6 +12,7 @@ const KABUK = [
   './manifest.webmanifest',
   './config.js',
   './css/app.css',
+  './vendor/auto-animate.js',
   './js/bicim.js',
   './js/api.js',
   './js/foto.js',
