@@ -595,13 +595,14 @@ details[open] > :not(summary) { animation: bolumAc 200ms var(--ease-out); }
 }
 .kutucuk::after, .ozet-oge::after,
 .btn:not(.btn-basari):not(.btn-tehlike):not(.btn-tehlike-dolu):not(.btn-hayalet):not(.surum-serit .btn)::after {
-  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: -1;
-  background-image: linear-gradient(90deg, #A8380A 0%, #C2510C 22%, #B45309 40%, #B8325E 62%, #A33458 78%, #A8380A 100%);
-  background-size: 50% 100%; background-repeat: repeat-x;
-  will-change: transform; animation: dugmeAkis 6s linear infinite;
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 300%; z-index: -1;
+  /* Birbirine yakın, aynı koyulukta tonlar; desen iki düğme boyuna yayılır → yumuşak, çizgisiz geçiş */
+  background-image: linear-gradient(90deg, #B4441A 0%, #BE5520 18%, #C0582A 32%, #B8473C 50%, #AE3A52 66%, #B44038 82%, #B4441A 100%);
+  background-size: 66.6667% 100%; background-repeat: repeat-x;
+  will-change: transform; animation: dugmeAkis 10s linear infinite;
   pointer-events: none;
 }
-@keyframes dugmeAkis { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes dugmeAkis { from { transform: translate3d(-66.6667%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 
 /* Yazılar ve simgeler koyu zeminde */
 .kutucuklar { background: transparent; border-color: rgba(90, 30, 5, .30); }

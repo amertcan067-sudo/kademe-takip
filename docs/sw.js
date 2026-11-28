@@ -3,7 +3,7 @@
 //
 // ÖNEMLİ: Güncelleme yaptığınızda bu SURUM'u config.js'deki SURUM ile aynı değere getirin.
 // Tarayıcı yeni sürümü ancak bu dosya değiştiğinde fark eder.
-const SURUM = '1.2.1';
+const SURUM = '1.2.2';
 const ONBELLEK = 'kt-' + SURUM;
 
 const KABUK = [
