@@ -1,0 +1,458 @@
+/**
+ * Veri.gs – Google Sheets okuma/yazma, başlık eşleme, kilit, önbellek,
+ * kayıt numarası üretimi, log ve tarih dönüşümleri.
+ *
+ * Kural: sütunlar her zaman BAŞLIK ADIYLA bulunur; sütun numarası koda yazılmaz.
+ */
+
+var SURUM_SERVIS = '1.0.0';
+var TZ = 'Europe/Istanbul';
+
+// Bir çalıştırma boyunca geçerli küçük bellek (her istekte sıfırdan başlar).
+var _kt = { ss: null, basliklar: {} };
+
+/* ------------------------------------------------------------------ */
+/* Hatalar                                                             */
+/* ------------------------------------------------------------------ */
+
+/** Bilinen (kullanıcıya gösterilecek) hata nesnesi. */
+function ktHata_(kod, mesaj, alan) {
+  return { ktHata: true, kod: kod, mesaj: mesaj, alan: alan || null };
+}
+
+/** Beklenmeyen hata: ayrıntı kayda geçer, kullanıcıya SUNUCU olarak döner. */
+function sunucuHatasi_(ayrinti) {
+  console.error(ayrinti);
+  return new Error(ayrinti);
+}
+
+/* ------------------------------------------------------------------ */
+/* Elektronik tablo ve başlık eşleme                                   */
+/* ------------------------------------------------------------------ */
+
+function ss_() {
+  if (!_kt.ss) {
+    var id = PropertiesService.getScriptProperties().getProperty('SS_ID');
+    if (!id) throw sunucuHatasi_('SS_ID tanımlı değil. Önce kurulum fonksiyonunu çalıştırın.');
+    _kt.ss = SpreadsheetApp.openById(id);
+  }
+  return _kt.ss;
+}
+
+function sekme_(ad) {
+  var sh = ss_().getSheetByName(ad);
+  if (!sh) throw sunucuHatasi_('"' + ad + '" sekmesi bulunamadı.');
+  return sh;
+}
+
+/** Sekmenin 1. satırını okuyup {sütunAdı: indeks(0'dan)} haritası çıkarır (çalıştırma başına bir kez). */
+function basliklar_(ad) {
+  if (_kt.basliklar[ad]) return _kt.basliklar[ad];
+  var sh = sekme_(ad);
+  var sonSutun = Math.max(sh.getLastColumn(), 1);
+  var satir = sh.getRange(1, 1, 1, sonSutun).getValues()[0];
+  var harita = {};
+  for (var i = 0; i < satir.length; i++) {
+    var b = String(satir[i]).trim();
+    if (b && !(b in harita)) harita[b] = i;
+  }
+  var s = { sh: sh, harita: harita, sutunSayisi: sonSutun };
+  _kt.basliklar[ad] = s;
+  return s;
+}
+
+function sutunNo_(ad, sutun) {
+  var b = basliklar_(ad);
+  if (!(sutun in b.harita)) {
+    throw sunucuHatasi_('"' + ad + '" sekmesinde "' + sutun + '" sütunu bulunamadı.');
+  }
+  return b.harita[sutun];
+}
+
+function tumSutunlar_(ad) {
+  return Object.keys(basliklar_(ad).harita);
+}
+
+/* ------------------------------------------------------------------ */
+/* Okuma                                                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Sekmeden yalnızca istenen sütunların bulunduğu aralığı toplu okur.
+ * Döner: [{_satir: satırNo, Sutun: deger, ...}] (sayfadaki sırayla; boş satırlar atlanır)
+ */
+function oku_(ad, sutunlar) {
+  var b = basliklar_(ad);
+  var idx = sutunlar.map(function (s) { return sutunNo_(ad, s); });
+  var min = Math.min.apply(null, idx);
+  var max = Math.max.apply(null, idx);
+  var son = b.sh.getLastRow();
+  if (son < 2) return [];
+  var veri = b.sh.getRange(2, min + 1, son - 1, max - min + 1).getValues();
+  var sonuc = [];
+  for (var r = 0; r < veri.length; r++) {
+    var o = { _satir: r + 2 };
+    var bos = true;
+    for (var j = 0; j < sutunlar.length; j++) {
+      var v = veri[r][idx[j] - min];
+      o[sutunlar[j]] = v;
+      if (v !== '' && v !== null) bos = false;
+    }
+    if (!bos) sonuc.push(o);
+  }
+  return sonuc;
+}
+
+/** Tek satırın tüm sütunlarını okur. */
+function satirOku_(ad, satirNo) {
+  var b = basliklar_(ad);
+  var degerler = b.sh.getRange(satirNo, 1, 1, b.sutunSayisi).getValues()[0];
+  var o = { _satir: satirNo };
+  Object.keys(b.harita).forEach(function (k) { o[k] = degerler[b.harita[k]]; });
+  return o;
+}
+
+/** Bir sütunda tam eşleşen ilk satırı TextFinder ile bulur. Yoksa null. */
+function bul_(ad, sutun, deger) {
+  deger = String(deger === null || deger === undefined ? '' : deger).trim();
+  if (!deger) return null;
+  var b = basliklar_(ad);
+  var c = sutunNo_(ad, sutun);
+  var son = b.sh.getLastRow();
+  if (son < 2) return null;
+  var hucre = b.sh.getRange(2, c + 1, son - 1, 1)
+    .createTextFinder(deger).matchEntireCell(true).matchCase(true).findNext();
+  if (!hucre) return null;
+  return satirOku_(ad, hucre.getRow());
+}
+
+/* ------------------------------------------------------------------ */
+/* Yazma                                                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Hücreye yazılacak değeri hazırlar. Rakamla veya =,+,-,@ ile başlayan metinlerin
+ * başına ' konur: böylece "0532..." gibi değerler sayıya, "=..." formüle dönüşmez.
+ */
+function hucreDegeri_(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string' && /^[=+\-@0-9.,']/.test(v)) return "'" + v;
+  return v;
+}
+
+/** Yeni kaydı ilk boş satıra ekler (appendRow). kayit: {SutunAdi: deger} */
+function ekle_(ad, kayit) {
+  var b = basliklar_(ad);
+  var satir = [];
+  for (var i = 0; i < b.sutunSayisi; i++) satir.push('');
+  Object.keys(kayit).forEach(function (k) {
+    satir[sutunNo_(ad, k)] = hucreDegeri_(kayit[k]);
+  });
+  b.sh.appendRow(satir);
+}
+
+/** Bir satırda yalnızca verilen sütunları değiştirir. Döner: değişen alanların eski değerleri. */
+function guncelle_(ad, satirNo, degisiklik) {
+  var b = basliklar_(ad);
+  var mevcut = b.sh.getRange(satirNo, 1, 1, b.sutunSayisi).getValues()[0];
+  var eski = {};
+  Object.keys(degisiklik).forEach(function (k) {
+    var i = sutunNo_(ad, k);
+    eski[k] = mevcut[i];
+    b.sh.getRange(satirNo, i + 1).setValue(hucreDegeri_(degisiklik[k]));
+  });
+  return eski;
+}
+
+/* ------------------------------------------------------------------ */
+/* Kilit                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Yazma işlemlerini betik kilidi altında çalıştırır. 20 sn'de kilit alınamazsa MESGUL. */
+function kilitle_(fn) {
+  var kilit = LockService.getScriptLock();
+  if (!kilit.tryLock(20000)) throw ktHata_('MESGUL', 'Sistem meşgul, tekrar deneyin.');
+  try {
+    return fn();
+  } finally {
+    try { SpreadsheetApp.flush(); } catch (e) { console.error(e); }
+    kilit.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Kayıt numarası                                                      */
+/* ------------------------------------------------------------------ */
+
+/** A sütunundaki aynı önekli en büyük sayı + 1, sıfırla doldurulmuş. Ör. yeniNo_('Iscilik','I-',6) → I-000001 */
+function yeniNo_(ad, onek, hane) {
+  var b = basliklar_(ad);
+  var son = b.sh.getLastRow();
+  var enBuyuk = 0;
+  if (son >= 2) {
+    var a = b.sh.getRange(2, 1, son - 1, 1).getValues();
+    for (var i = 0; i < a.length; i++) {
+      var s = String(a[i][0]).trim();
+      if (s.indexOf(onek) === 0) {
+        var kalan = s.substring(onek.length);
+        if (/^\d+$/.test(kalan)) {
+          var n = parseInt(kalan, 10);
+          if (n > enBuyuk) enBuyuk = n;
+        }
+      }
+    }
+  }
+  return onek + String(enBuyuk + 1).padStart(hane, '0');
+}
+
+/* ------------------------------------------------------------------ */
+/* Önbellek (CacheService, 300 sn)                                     */
+/* ------------------------------------------------------------------ */
+
+function onbellekAl_(anahtar) {
+  var v = CacheService.getScriptCache().get(anahtar);
+  return v ? JSON.parse(v) : null;
+}
+
+function onbellekKoy_(anahtar, deger, sure) {
+  var s = JSON.stringify(deger);
+  // CacheService değer sınırı 100 KB: aşarsa önbelleğe alma.
+  if (Utilities.newBlob(s).getBytes().length > 100000) return;
+  CacheService.getScriptCache().put(anahtar, s, sure);
+}
+
+function onbellekSil_(anahtarlar) {
+  CacheService.getScriptCache().removeAll(anahtarlar);
+}
+
+/* ------------------------------------------------------------------ */
+/* Log                                                                 */
+/* ------------------------------------------------------------------ */
+
+function log_(kullanici, islem, tablo, kayitId, eski, yeni) {
+  ekle_('Log', {
+    Zaman: new Date(),
+    Kullanici: kullanici ? kullanici.kullaniciAdi : '',
+    Islem: islem,
+    Tablo: tablo,
+    KayitID: kayitId,
+    EskiDeger: eski ? JSON.stringify(logDegeri_(eski)) : '',
+    YeniDeger: yeni ? JSON.stringify(logDegeri_(yeni)) : ''
+  });
+}
+
+function logDegeri_(o) {
+  var c = {};
+  Object.keys(o).forEach(function (k) {
+    if (k === '_satir') return;
+    var v = o[k];
+    c[k] = v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm') : v;
+  });
+  return c;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tarih ve sayı                                                       */
+/* ------------------------------------------------------------------ */
+
+function tarihMetni_(d) {
+  return d instanceof Date ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '';
+}
+
+function tarihSaatMetni_(d) {
+  return d instanceof Date ? Utilities.formatDate(d, TZ, "yyyy-MM-dd'T'HH:mm") : '';
+}
+
+/** Bugün 00:00 (İstanbul). */
+function bugun_() {
+  return Utilities.parseDate(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), TZ, 'yyyy-MM-dd');
+}
+
+/** "YYYY-MM-DD" metnini İstanbul saatiyle 00:00 Date nesnesine çevirir. Geçersizse DOGRULAMA. */
+function tarihAyristir_(s, alan, etiket) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s === null || s === undefined ? '' : s).trim());
+  var d = m ? Utilities.parseDate(m[0], TZ, 'yyyy-MM-dd') : null;
+  if (!d || tarihMetni_(d) !== m[0]) throw ktHata_('DOGRULAMA', etiket + ' geçersiz.', alan);
+  return d;
+}
+
+/** Para ve hesaplanan değerler için 2 ondalığa yuvarlama. */
+function round2_(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+/** Hata mesajları için Türkçe sayı biçimi: 245000 → "245.000", 2.5 → "2,5". */
+function trSayi_(n) {
+  n = Number(n);
+  var s = (Math.round(Math.abs(n) * 100) / 100).toFixed(2);
+  var p = s.split('.');
+  var tam = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  var kes = p[1].replace(/0+$/, '');
+  return (n < 0 ? '-' : '') + tam + (kes ? ',' + kes : '');
+}
+
+/* ------------------------------------------------------------------ */
+/* Dışarı verme: Sheets satırı → JSON nesnesi                          */
+/* ------------------------------------------------------------------ */
+
+// Yalnızca tarih (saatsiz) gönderilecek sütunlar; diğer Date değerleri tarih-saat olarak gider.
+var TARIH_SUTUNLARI = {
+  Araclar: ['SayacTarihi', 'AlisTarihi'],
+  Iscilik: ['Tarih'],
+  DisServis: ['GonderimTarihi', 'DonusTarihi', 'FaturaTarihi']
+};
+
+/** Sütun adını JSON anahtarına çevirir: AracID → aracId, KdvHaricTutar → kdvHaricTutar */
+function anahtar_(sutun) {
+  var s = sutun.replace(/ID$/, 'Id');
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+/** Bir satır nesnesini cevap biçimine çevirir (tarihler metin, anahtarlar camelCase). */
+function disari_(ad, kayit, haric) {
+  var tarihler = TARIH_SUTUNLARI[ad] || [];
+  var o = {};
+  Object.keys(kayit).forEach(function (k) {
+    if (k === '_satir' || (haric && haric.indexOf(k) >= 0)) return;
+    var v = kayit[k];
+    if (v instanceof Date) v = tarihler.indexOf(k) >= 0 ? tarihMetni_(v) : tarihSaatMetni_(v);
+    o[anahtar_(k)] = v;
+  });
+  return o;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sık kullanılan listeler (önbellekli)                                */
+/* ------------------------------------------------------------------ */
+
+/** Listeler sekmesi: {AracTuru: [...], IsEmriTur: [...], ...} */
+function listeler_() {
+  var c = onbellekAl_('listeler');
+  if (c) return c;
+  var sh = sekme_('Listeler');
+  var veri = sh.getDataRange().getValues();
+  var sonuc = {};
+  if (veri.length) {
+    for (var j = 0; j < veri[0].length; j++) {
+      var baslik = String(veri[0][j]).trim();
+      if (!baslik) continue;
+      var liste = [];
+      for (var i = 1; i < veri.length; i++) {
+        var v = veri[i][j];
+        if (v !== '' && v !== null) liste.push(v);
+      }
+      sonuc[baslik] = liste;
+    }
+  }
+  onbellekKoy_('listeler', sonuc, 300);
+  return sonuc;
+}
+
+/**
+ * Parametreler: {Anahtar: Deger}. Aynı anahtar birden çok satırda varsa (ör. saat ücreti değişti),
+ * GecerlilikTarihi bugünü geçmeyen en yeni satır kullanılır. Bugün geçerli satır yoksa
+ * (tarih ileri yazılmışsa) en eski satır kullanılır; böylece parametre hiçbir zaman "yok" sayılmaz.
+ */
+function parametreler_() {
+  var c = onbellekAl_('parametreler');
+  if (c) return c;
+  var satirlar = oku_('Parametreler', ['Anahtar', 'Deger', 'GecerlilikTarihi']);
+  var bugun = bugun_().getTime();
+  var gecerli = {};
+  var enEski = {};
+  satirlar.forEach(function (s) {
+    var k = String(s.Anahtar).trim();
+    if (!k) return;
+    var t = s.GecerlilikTarihi instanceof Date ? s.GecerlilikTarihi.getTime() : 0;
+    if (!enEski[k] || t < enEski[k].t) enEski[k] = { t: t, d: s.Deger };
+    if (t <= bugun && (!gecerli[k] || t >= gecerli[k].t)) gecerli[k] = { t: t, d: s.Deger };
+  });
+  var sonuc = {};
+  Object.keys(enEski).forEach(function (k) { sonuc[k] = (gecerli[k] || enEski[k]).d; });
+  onbellekKoy_('parametreler', sonuc, 300);
+  return sonuc;
+}
+
+function parametre_(anahtar, varsayilan) {
+  var p = parametreler_();
+  return (anahtar in p && p[anahtar] !== '' && p[anahtar] !== null) ? p[anahtar] : varsayilan;
+}
+
+/** Kullanıcılar (PIN'siz), önbellek 60 sn: {eposta(küçük harf): {...}} */
+function kullanicilar_() {
+  var c = onbellekAl_('kullanicilar');
+  if (c) return c;
+  var sonuc = {};
+  oku_('Kullanicilar', ['Eposta', 'AdSoyad', 'Rol', 'Aktif']).forEach(function (s) {
+    var e = String(s.Eposta).trim().toLowerCase();
+    if (!e) return;
+    sonuc[e] = {
+      kullaniciAdi: e,
+      adSoyad: String(s.AdSoyad).trim(),
+      rol: String(s.Rol).trim(),
+      aktif: String(s.Aktif).trim()
+    };
+  });
+  onbellekKoy_('kullanicilar', sonuc, 60);
+  return sonuc;
+}
+
+/** Araç listesi (önbellekli). */
+function aracListesi_() {
+  var c = onbellekAl_('araclar');
+  if (c) return c;
+  var sonuc = oku_('Araclar', ['AracID', 'Plaka', 'Tur', 'SayacTuru', 'GuncelKm', 'GuncelSaat', 'SayacTarihi', 'Durum'])
+    .filter(function (s) { return String(s.AracID).trim() !== ''; })
+    .map(function (s) {
+      return {
+        aracId: String(s.AracID).trim(),
+        plaka: String(s.Plaka),
+        tur: String(s.Tur),
+        sayacTuru: String(s.SayacTuru),
+        guncelKm: s.GuncelKm === '' ? null : Number(s.GuncelKm),
+        guncelSaat: s.GuncelSaat === '' ? null : Number(s.GuncelSaat),
+        sayacTarihi: tarihMetni_(s.SayacTarihi),
+        durum: String(s.Durum)
+      };
+    });
+  onbellekKoy_('araclar', sonuc, 300);
+  return sonuc;
+}
+
+/** Firma listesi (önbellekli). */
+function firmaListesi_() {
+  var c = onbellekAl_('firmalar');
+  if (c) return c;
+  var sonuc = oku_('Firmalar', ['FirmaID', 'FirmaAdi', 'Tur'])
+    .filter(function (s) { return String(s.FirmaID).trim() !== ''; })
+    .map(function (s) {
+      return { firmaId: String(s.FirmaID).trim(), firmaAdi: String(s.FirmaAdi), tur: String(s.Tur) };
+    });
+  onbellekKoy_('firmalar', sonuc, 300);
+  return sonuc;
+}
+
+/** Parça listesi (önbellekli). */
+function parcaListesi_() {
+  var c = onbellekAl_('parcalar');
+  if (c) return c;
+  var sonuc = oku_('Parcalar', ['ParcaKodu', 'ParcaAdi', 'Kategori', 'Birim', 'MinStok', 'Aktif'])
+    .filter(function (s) { return String(s.ParcaKodu).trim() !== ''; })
+    .map(function (s) {
+      return {
+        parcaKodu: String(s.ParcaKodu).trim(),
+        parcaAdi: String(s.ParcaAdi),
+        kategori: String(s.Kategori),
+        birim: String(s.Birim),
+        minStok: Number(s.MinStok) || 0,
+        aktif: String(s.Aktif).trim() || 'Evet'
+      };
+    });
+  onbellekKoy_('parcalar', sonuc, 300);
+  return sonuc;
+}
+
+/** Türkçe büyük/küçük harf duyarsız karşılaştırma için. */
+function kucukHarf_(s) {
+  return String(s).replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1F3A5F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kademe">
+  <title>Kademe Takip</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a class="atla" href="#icerik">İçeriğe geç</a>
+  <header id="ust" class="ust" hidden></header>
+  <div id="cevrimdisi" class="cevrimdisi" role="status" hidden>İnternet bağlantısı yok</div>
+  <main id="icerik" class="icerik" tabindex="-1">
+    <p class="yukleniyor">Yükleniyor…</p>
+  </main>
+  <div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
+  <div id="surum-serit" class="surum-serit" hidden>
+    <span>Yeni sürüm hazır</span>
+    <button type="button" id="surum-yenile" class="btn btn-kucuk btn-acik">Yenile</button>
+  </div>
+  <noscript>Bu uygulama JavaScript gerektirir.</noscript>
+
+  <script src="./config.js"></script>
+  <script src="./js/bicim.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/foto.js"></script>
+  <script src="./js/ekranlar.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
