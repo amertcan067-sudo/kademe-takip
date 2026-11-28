@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1F3A5F">
+  <meta name="theme-color" content="#FFFFFF">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kademe">
@@ -11,9 +11,12 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="preload" href="./vendor/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./vendor/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
+  <div class="zemin-renk" aria-hidden="true"><span class="z1"></span><span class="z2"></span><span class="z3"></span></div>
   <a class="atla" href="#icerik">İçeriğe geç</a>
   <header id="ust" class="ust" hidden></header>
   <div id="cevrimdisi" class="cevrimdisi" role="status" hidden>İnternet bağlantısı yok</div>
@@ -29,6 +32,7 @@
 
   <script src="./config.js"></script>
   <script src="./vendor/auto-animate.js"></script>
+  <script src="./js/simgeler.js"></script>
   <script src="./js/bicim.js"></script>
   <script src="./js/api.js"></script>
   <script src="./js/foto.js"></script>

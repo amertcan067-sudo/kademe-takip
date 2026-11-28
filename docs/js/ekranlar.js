@@ -87,11 +87,30 @@
     return rozet(ARAC_DURUM[d] || d, ARAC_RENK[d]);
   }
 
-  function baslik(kap, metin, geriHedef) {
+  /** Lucide simgesi (js/simgeler.js) */
+  function S(ad, boyut) {
+    return window.KT_SIMGE ? window.KT_SIMGE(ad, boyut) : null;
+  }
+
+  /** TR plakası görünümünde araç plakası. buyuk: detay başlığı için. */
+  function plaka(no, buyuk) {
+    if (!no) return null;
+    return h('span', { class: 'plaka' + (buyuk ? ' plaka-buyuk' : ''), 'aria-label': 'Plaka ' + no },
+      h('span', { class: 'plaka-tr', 'aria-hidden': 'true' }, 'TR'),
+      h('span', { class: 'plaka-no' }, no));
+  }
+
+  /** Araç: plaka + kod (liste satırlarında, kartlarda) */
+  function aracGosterim(aracId, plakaNo, tur) {
+    return h('span', { class: 'arac-satir' }, plaka(plakaNo), h('span', { class: 'arac-kod' }, aracId), tur ? h('span', { class: 'soluk' }, tur) : null);
+  }
+
+  function baslik(kap, metin, geriHedef, altMetin) {
     if (geriHedef !== null) {
-      kap.appendChild(h('a', { class: 'geri', href: geriHedef || '#/ana' }, '← ', geriHedef && geriHedef !== '#/ana' ? 'Geri' : 'Ana menü'));
+      kap.appendChild(h('a', { class: 'geri', href: geriHedef || '#/ana' }, S('sol', 18), geriHedef && geriHedef !== '#/ana' ? 'Geri' : 'Ana menü'));
     }
     kap.appendChild(h('h1', null, metin));
+    if (altMetin) kap.appendChild(h('p', { class: 'alt-baslik' }, altMetin));
   }
 
   function aracEtiketi(a) {
@@ -178,7 +197,8 @@
 
   function bildir(mesaj, tur) {
     const kap = document.getElementById('bildirim');
-    const oge = h('div', { class: 'bildirim-oge bildirim-' + (tur || 'basari') }, mesaj);
+    const oge = h('div', { class: 'bildirim-oge bildirim-' + (tur || 'basari') },
+      S(tur === 'hata' || tur === 'uyari' ? 'uyari' : 'tamam', 20), h('span', null, mesaj));
     kap.appendChild(oge);
     setTimeout(() => oge.remove(), tur === 'hata' ? 6000 : 3000);
   }
@@ -590,8 +610,10 @@
       }
     });
     kap.append(h('div', { class: 'giris-kutu' },
-      h('div', { class: 'giris-logo', 'aria-hidden': 'true' }, 'KT'),
-      h('h1', { style: 'text-align:center' }, 'Kademe Takip'),
+      h('div', { class: 'giris-ust' },
+        h('div', { class: 'giris-logo', 'aria-hidden': 'true' }, 'KT'),
+        h('h1', null, 'Kademe Takip'),
+        h('p', null, 'Araç bakım ve onarım takibi')),
       h('div', { class: 'kart' }, f.el),
       h('p', { class: 'surum-yazi' }, 'Sürüm ' + window.KT_CONFIG.SURUM)));
     setTimeout(() => kAdi.focus(), 0);
@@ -600,57 +622,85 @@
   /* ---------------- Ana menü ---------------- */
   function ana(kap) {
     const d = veri();
-    const kutucuk = (href, simge, metin, ek) => h('a', { class: 'kutucuk', href },
-      h('span', { class: 'kutucuk-simge', 'aria-hidden': 'true' }, simge), metin,
-      ek ? h('span', { class: 'kutucuk-ek' }, ek) : null);
+    const oy = ofisMi();
+    const araclar = d.araclar || [];
+    const parcalar = d.parcalar || [];
 
-    kap.appendChild(h('h1', null, 'Merhaba, ' + (d.kullanici ? d.kullanici.adSoyad : '')));
+    // Menü satırı: simge + ad + kısa açıklama (+ sayı) + ok
+    const kutucuk = (href, simge, ad, ek, sayi) => h('a', { class: 'kutucuk', href },
+      h('span', { class: 'kutucuk-simge' }, S(simge, 22)),
+      h('span', { class: 'kutucuk-metin' }, h('span', { class: 'kutucuk-ad' }, ad), ek ? h('span', { class: 'kutucuk-ek' }, ek) : null),
+      sayi ? h('span', { class: 'kutucuk-sayi', 'aria-label': sayi + ' adet' }, String(sayi)) : null,
+      h('span', { class: 'kutucuk-ok' }, S('sag', 20)));
+    const grup = (baslikMetni, satirlar, renk) => h('section', { class: 'menu-grup grup-' + (renk || 'mavi'), 'aria-label': baslikMetni },
+      h('h2', null, baslikMetni),
+      h('nav', { class: 'kutucuklar' }, satirlar));
+
+    const tarih = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+    const adSoyad = d.kullanici ? d.kullanici.adSoyad : '';
+
+    // Günün özeti (gerçek veriden)
+    const acik = d.acikIsEmriSayisi || 0;
+    const disarida = araclar.filter((a) => a.durum === 'DisServiste').length;
+    const ozetOge = (href, sayi, etiket, dikkat) => h('a', { class: 'ozet-oge' + (dikkat ? ' dikkat' : ''), href },
+      h('span', { class: 'ozet-sayi' }, String(sayi)), h('span', { class: 'ozet-etiket' }, etiket));
+    const ucuncu = oy
+      ? (() => { const n = parcalar.filter((p) => Number(p.stok) <= Number(p.minStok)).length; return ozetOge('#/stok', n, 'kritik stok', n > 0); })()
+      : ozetOge('#/araclar', araclar.filter((a) => a.durum === 'Kademede').length, 'araç kademede');
+
+    const icerik = [];
+    icerik.push(h('div', null,
+      h('h1', null, 'Merhaba, ' + adSoyad),
+      h('p', { class: 'alt-baslik' }, tarih.charAt(0).toLocaleUpperCase('tr') + tarih.slice(1))));
 
     const kurulum = APP().kurulumBilgisi();
     if (kurulum.androidDugmesi) {
-      kap.appendChild(h('div', { class: 'dugmeler' },
-        h('button', { type: 'button', class: 'btn btn-basari', onclick: () => APP().uygulamayiYukle() }, 'Uygulamayı yükle')));
+      icerik.push(h('div', { class: 'yukle-satir' },
+        h('p', null, 'Ana ekrana ekleyip uygulama gibi açın.'),
+        h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => APP().uygulamayiYukle() }, S('indir', 18), 'Uygulamayı yükle')));
     }
     if (kurulum.iosKarti) {
       const kart = h('div', { class: 'bilgi-kutu', role: 'note' },
-        h('button', { type: 'button', class: 'kapat-x', 'aria-label': 'Kapat', onclick: () => { APP().iosKartiKapat(); kart.remove(); } }, '×'),
-        h('strong', null, 'Uygulamayı ana ekrana ekleyin: '),
-        'Safari\'de alttaki Paylaş düğmesine (kare ve yukarı ok) dokunun, ardından "Ana Ekrana Ekle"yi seçin.');
-      kap.appendChild(kart);
+        h('span', null, h('strong', null, 'Ana ekrana ekleyin. '),
+          'Safari\'de alttaki Paylaş düğmesine dokunun, ardından "Ana Ekrana Ekle"yi seçin.'),
+        h('button', { type: 'button', class: 'kapat-x', 'aria-label': 'Kapat', onclick: () => { APP().iosKartiKapat(); kart.remove(); } }, S('kapat', 20)));
+      icerik.push(kart);
     }
 
-    const kutular = [
-      kutucuk('#/sayac', '⏱', 'Km/Saat Gir'),
-      kutucuk('#/yakit', '⛽', 'Yakıt Gir'),
-      kutucuk('#/isemri/yeni', '🛠', 'İş Emri Aç'),
-      kutucuk('#/isemri/liste', '📋', 'Açık İşler', d.acikIsEmriSayisi !== undefined ? d.acikIsEmriSayisi + ' açık' : null),
-      kutucuk('#/araclar', '🚚', 'Araçlar')
-    ];
-    let altMenu = null;
-    if (ofisMi()) {
-      kutular.push(
-        kutucuk('#/parca/alis', '📦', 'Parça Alışı'),
-        kutucuk('#/stok', '🗄', 'Stok'),
-        kutucuk('#/faturalar', '🧾', 'Bekleyen Faturalar'));
-      altMenu = h('div', { class: 'alt-menu', hidden: true, id: 'tanimlar-menu' },
-        h('a', { class: 'btn', href: '#/arac/yeni' }, 'Araç ekle'),
-        h('a', { class: 'btn', href: '#/parca/yeni' }, 'Parça ekle'),
-        h('a', { class: 'btn', href: '#/firma/yeni' }, 'Firma ekle'));
-      const tanim = h('button', {
-        type: 'button', class: 'kutucuk', 'aria-expanded': 'false', 'aria-controls': 'tanimlar-menu',
-        onclick: () => {
-          altMenu.hidden = !altMenu.hidden;
-          tanim.setAttribute('aria-expanded', String(!altMenu.hidden));
-          if (!altMenu.hidden) altMenu.scrollIntoView({ block: 'nearest' });
-        }
-      }, h('span', { class: 'kutucuk-simge', 'aria-hidden': 'true' }, '⚙'), 'Tanımlar', h('span', { class: 'kutucuk-ek' }, 'Araç / Parça / Firma ekle'));
-      kutular.push(tanim);
+    icerik.push(h('div', { class: 'ozet', role: 'group', 'aria-label': 'Günün özeti' },
+      ozetOge('#/isemri/liste', acik, 'açık iş emri'),
+      ozetOge(oy ? '#/faturalar' : '#/isemri/liste', disarida, 'dış serviste'),
+      ucuncu));
+
+    const gruplar = [];
+    gruplar.push(grup('Kayıt', [
+      kutucuk('#/sayac', 'sayac', 'Km/Saat Gir', 'Sayaç değerini kaydedin'),
+      kutucuk('#/yakit', 'yakit', 'Yakıt Gir', 'Litre ve tutarı girin'),
+      kutucuk('#/isemri/yeni', 'anahtar', 'İş Emri Aç', 'Arıza, bakım veya hasar için')
+    ]));
+    gruplar.push(grup('Takip', [
+      kutucuk('#/isemri/liste', 'liste', 'Açık İşler', 'İş emirleri ve durumları', acik || null),
+      kutucuk('#/araclar', 'kamyon', 'Araçlar', 'Araç listesi ve geçmişi')
+    ], 'yesil'));
+    if (oy) {
+      gruplar.push(grup('Depo ve faturalar', [
+        kutucuk('#/parca/alis', 'paket', 'Parça Alışı', 'Faturalı parça girişi'),
+        kutucuk('#/stok', 'stok', 'Stok', 'Mevcut stok ve değeri'),
+        kutucuk('#/faturalar', 'fatura', 'Bekleyen Faturalar', 'Dış servis faturaları')
+      ], 'amber'));
+      gruplar.push(grup('Tanımlar', [
+        kutucuk('#/arac/yeni', 'kamyon', 'Araç ekle'),
+        kutucuk('#/parca/yeni', 'paket', 'Parça ekle'),
+        kutucuk('#/firma/yeni', 'ayar', 'Firma ekle')
+      ], 'lacivert'));
     }
-    // Kutucuklar oturumdaki ilk açılışta sırayla belirir; sonraki girişlerde beklemeden gelir.
+
+    icerik.push(h('div', { class: 'ana-gruplar' }, gruplar));
+
+    // Oturumdaki ilk açılışta bölümler sırayla belirir; sonraki girişlerde beklemeden gelir.
     let ilk = false;
     try { ilk = !sessionStorage.getItem('kt_menu_goruldu'); sessionStorage.setItem('kt_menu_goruldu', '1'); } catch (e) { /* yok say */ }
-    kap.appendChild(h('nav', { class: 'kutucuklar' + (ilk ? ' ilk' : ''), 'aria-label': 'Ana menü' }, kutular));
-    if (altMenu) kap.appendChild(altMenu);
+    kap.appendChild(h('div', { class: 'ana-menu' + (ilk ? ' ilk' : '') }, icerik));
   }
 
   /* ---------------- Km/Saat Gir ---------------- */
@@ -746,7 +796,7 @@
     let isleniyor = 0;
     const onizleme = h('div', { class: 'fotolar' });
     const dosyaGirisi = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
-    const fotoDugme = h('button', { type: 'button', class: 'btn', onclick: () => dosyaGirisi.click() }, '📷 Fotoğraf ekle');
+    const fotoDugme = h('button', { type: 'button', class: 'btn', onclick: () => dosyaGirisi.click() }, S('kamera', 20), 'Fotoğraf ekle');
     listeAnimasyonu(onizleme, 'liste');
     function fotoCiz() {
       // Her fotoğrafın öğesi bir kez oluşturulur; böylece yalnızca eklenen/kaldırılan hareket eder.
@@ -755,7 +805,7 @@
         ft.el = h('div', { class: 'foto' },
           h('img', { src: ft.onizleme, alt: 'Fotoğraf' }),
           h('button', { type: 'button', class: 'foto-kaldir', 'aria-label': 'Fotoğrafı kaldır',
-            onclick: () => { fotolar.splice(fotolar.indexOf(ft), 1); fotoCiz(); } }, '×'));
+            onclick: () => { fotolar.splice(fotolar.indexOf(ft), 1); fotoCiz(); } }, S('kapat', 18)));
       });
       onizleme.replaceChildren(...fotolar.map((ft) => ft.el));
       fotoDugme.hidden = fotolar.length >= 3;
@@ -775,7 +825,7 @@
       } finally {
         isleniyor--;
         fotoDugme.disabled = false;
-        fotoDugme.textContent = '📷 Fotoğraf ekle';
+        fotoDugme.replaceChildren(S('kamera', 20), 'Fotoğraf ekle');
       }
     });
 
@@ -809,7 +859,7 @@
       onclick: () => { sessionStorage.setItem('kt_ie_kapsam', deger); APP().yenidenCiz(); }
     }, etiket);
     kap.appendChild(h('div', { class: 'sekmeler', role: 'group', 'aria-label': 'Liste kapsamı' }, sekme('acik', 'Açık'), sekme('tumu', 'Tümü')));
-    kap.appendChild(h('div', { class: 'dugmeler' }, h('a', { class: 'btn', href: '#/isemri/yeni' }, '+ İş emri aç')));
+    kap.appendChild(h('div', { class: 'dugmeler' }, h('a', { class: 'btn', href: '#/isemri/yeni' }, S('arti', 20), 'İş emri aç')));
 
     const liste = await yukle(kap, () => API().cagir('isEmriListe', { kapsam, limit: 100 }));
     if (!liste || !kap.isConnected) return;
@@ -817,9 +867,9 @@
     const git = (r) => { location.hash = '#/isemri/' + encodeURIComponent(r.isEmriNo); };
     kap.appendChild(tablo([
       { baslik: 'No', deger: (r) => h('a', { href: '#/isemri/' + encodeURIComponent(r.isEmriNo) }, r.isEmriNo) },
-      { baslik: 'Plaka', deger: (r) => r.plaka || r.aracId },
+      { baslik: 'Araç', deger: (r) => aracGosterim(r.aracId, r.plaka) },
       { baslik: 'Şikâyet', deger: (r) => (r.sikayet.length > 70 ? r.sikayet.slice(0, 70) + '…' : r.sikayet) },
-      { baslik: 'Durum', deger: (r) => [r.oncelik === 'Acil' ? rozet('Acil', 'hata') : null, ' ', ieDurumRozet(r.durum)] },
+      { baslik: 'Durum', deger: (r) => h('span', { class: 'grup' }, r.oncelik === 'Acil' ? rozet('Acil', 'hata') : null, ieDurumRozet(r.durum)) },
       { baslik: 'Açılış', deger: (r) => B.tarih(r.acilisTarihi) }
     ], liste, git));
   }
@@ -838,7 +888,7 @@
     kap.appendChild(h('div', { class: 'kart' },
       h('div', { class: 'dugmeler', style: 'margin-top:0' }, ie.oncelik === 'Acil' ? rozet('Acil', 'hata') : null, ieDurumRozet(ie.durum)),
       h('dl', { class: 'bilgi-listesi' },
-        h('dt', null, 'Araç'), h('dd', null, h('a', { href: '#/arac/' + encodeURIComponent(ie.aracId) }, [ie.aracId, ie.plaka, ie.aracTur].filter(Boolean).join(' · '))),
+        h('dt', null, 'Araç'), h('dd', null, h('a', { href: '#/arac/' + encodeURIComponent(ie.aracId), style: 'text-decoration:none;color:inherit' }, aracGosterim(ie.aracId, ie.plaka, ie.aracTur))),
         h('dt', null, 'Tür'), h('dd', null, IE_TUR[ie.tur] || ie.tur),
         h('dt', null, 'Açılış'), h('dd', null, B.tarihSaat(ie.acilisTarihi), ie.acanKullanici ? ' · ' + ie.acanKullanici : ''),
         h('dt', null, 'Şikâyet'), h('dd', null, ie.sikayet),
@@ -891,7 +941,7 @@
               if (h2.kod !== 'OTURUM_YOK') bildir(h2.mesaj, 'hata');
             }
           }
-        }, '→ ' + IE_DURUM[g]));
+        }, IE_DURUM[g], S('sag', 18)));
         kap.appendChild(h('div', { class: 'dugmeler', role: 'group', 'aria-label': 'Durumu değiştir' }, dugmeler));
       } else if (ie.durum === 'DisServiste') {
         kap.appendChild(h('p', { class: 'soluk' }, 'Araç dış serviste. Dönüş kaydedilince iş emri "Onarımda" olur.'));
@@ -986,7 +1036,7 @@
         APP().verileriYenile();
         yenile();
       });
-      kap.appendChild(h('details', { class: 'diger' }, h('summary', null, '+ Dış servise gönder'), f.el));
+      kap.appendChild(h('details', { class: 'diger' }, h('summary', null, 'Dış servise gönder'), f.el));
     }
 
     // Maliyet ve kapatma (Ofis / Yönetici)
@@ -1019,7 +1069,7 @@
 
     if (oy && ds.faturaDosyasi) {
       kart.appendChild(h('div', { class: 'dugmeler' },
-        h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => dosyaAc(ds.faturaDosyasi) }, '🧾 Faturayı gör')));
+        h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => dosyaAc(ds.faturaDosyasi) }, S('belge', 18), 'Faturayı gör')));
     }
 
     if (!kapali && !ds.donusTarihi) {
@@ -1112,15 +1162,15 @@
     const durum = secimKutusu(Object.keys(ARAC_DURUM).map((k) => ({ deger: k, etiket: ARAC_DURUM[k] })), '', 'Tüm durumlar');
     durum.setAttribute('aria-label', 'Durum süzgeci');
     kap.append(
-      h('div', { class: 'dugmeler' }, h('a', { class: 'btn btn-birincil', href: '#/arac/yeni' }, '+ Araç ekle')),
-      h('div', { class: 'arac-cubugu' }, arama, durum));
+      h('div', { class: 'dugmeler' }, h('a', { class: 'btn btn-birincil', href: '#/arac/yeni' }, S('arti', 20), 'Araç ekle')),
+      h('div', { class: 'arac-cubugu' }, h('div', { class: 'ara-kutu' }, S('ara', 18), arama), durum));
     const sonuc = h('div');
     kap.appendChild(sonuc);
     const norm = (s) => String(s).replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/\s+/g, '');
     const tumAraclar = veri().araclar || [];
     const st = suzulenTablo([
+      { baslik: 'Plaka', deger: (a) => plaka(a.plaka) },
       { baslik: 'Kod', deger: (a) => h('a', { href: '#/arac/' + encodeURIComponent(a.aracId) }, a.aracId) },
-      { baslik: 'Plaka', deger: (a) => a.plaka },
       { baslik: 'Tür', deger: (a) => a.tur },
       { baslik: 'Sayaç', deger: (a) => [a.guncelKm !== null ? B.km(a.guncelKm) : '', a.guncelSaat !== null ? B.saat(a.guncelSaat) : ''].filter(Boolean).join(' · ') || '—', sinif: 'sayi' },
       { baslik: 'Durum', deger: (a) => aracDurumRozet(a.durum) }
@@ -1195,6 +1245,8 @@
     const d = await yukle(kap, () => API().cagir('aracDetay', { aracId }));
     if (!d || !kap.isConnected) return;
     const a = d.arac;
+    const h1 = kap.querySelector('h1');
+    if (h1) h1.replaceChildren(h('span', { class: 'arac-satir', style: 'gap:12px' }, plaka(a.plaka, true), aracId));
     const oy = ofisMi();
     const bos = (v) => (v === '' || v === null || v === undefined ? '—' : v);
 
@@ -1276,17 +1328,17 @@
       APP().verileriYenile();
       APP().yenidenCiz();
     });
-    return h('details', { class: 'diger' }, h('summary', null, '✎ Düzenle'), f.el);
+    return h('details', { class: 'diger' }, h('summary', null, 'Düzenle'), f.el);
   }
 
   /* ---------------- Stok ---------------- */
   async function stok(kap) {
     baslik(kap, 'Stok');
     kap.appendChild(h('div', { class: 'dugmeler' },
-      h('a', { class: 'btn', href: '#/parca/alis' }, '+ Parça alışı'),
-      h('a', { class: 'btn', href: '#/parca/yeni' }, '+ Parça ekle')));
+      h('a', { class: 'btn', href: '#/parca/alis' }, S('paket', 20), 'Parça alışı'),
+      h('a', { class: 'btn', href: '#/parca/yeni' }, S('arti', 20), 'Parça ekle')));
     const arama = h('input', { type: 'search', placeholder: 'Parça kodu veya adı ara…', 'aria-label': 'Parça ara' });
-    kap.appendChild(h('div', { class: 'arac-cubugu' }, arama));
+    kap.appendChild(h('div', { class: 'arac-cubugu' }, h('div', { class: 'ara-kutu' }, S('ara', 18), arama)));
     const sonuc = h('div');
     kap.appendChild(sonuc);
     const liste = await yukle(kap, () => API().cagir('stokListe', {}));
@@ -1409,7 +1461,7 @@
     const yenile = () => APP().yenidenCiz();
     const kart = h('div', { class: 'kart' },
       h('h3', { style: 'margin-top:0' },
-        h('a', { href: '#/isemri/' + encodeURIComponent(r.isEmriNo) }, r.isEmriNo), ' · ', r.plaka || r.aracId, ' · ', r.firmaAdi || r.firmaId),
+        plaka(r.plaka), h('a', { href: '#/isemri/' + encodeURIComponent(r.isEmriNo) }, r.isEmriNo), h('span', { class: 'soluk', style: 'font-weight:400' }, r.firmaAdi || r.firmaId)),
       h('dl', { class: 'bilgi-listesi' },
         h('dt', null, 'Yapılan iş'), h('dd', null, r.yapilanIs),
         h('dt', null, 'Gönderim / dönüş'), h('dd', null, B.tarih(r.gonderimTarihi) + ' → ' + B.tarih(r.donusTarihi)),
@@ -1419,7 +1471,7 @@
     const dosyaAlani = h('div', { class: r.faturaDosyasi ? 'basari-kutu' : 'uyari-kutu' });
     if (r.faturaDosyasi) {
       dosyaAlani.append(
-        h('strong', null, '📄 Fatura yüklendi '),
+        S('belge', 20), h('strong', { style: 'flex:1 1 auto' }, 'Fatura yüklendi'),
         h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => dosyaAc(r.faturaDosyasi) }, 'Faturayı aç'));
     } else {
       dosyaAlani.append(h('strong', null, 'Fatura dosyası yüklenmedi.'));
@@ -1473,7 +1525,7 @@
     const git = (r) => { location.hash = '#/isemri/' + encodeURIComponent(r.isEmriNo); };
     const temel = [
       { baslik: 'İş emri', deger: (r) => h('a', { href: '#/isemri/' + encodeURIComponent(r.isEmriNo) }, r.isEmriNo) },
-      { baslik: 'Araç', deger: (r) => r.plaka || r.aracId },
+      { baslik: 'Araç', deger: (r) => aracGosterim(r.aracId, r.plaka) },
       { baslik: 'Firma', deger: (r) => r.firmaAdi || r.firmaId },
       { baslik: 'Yapılan iş', deger: (r) => r.yapilanIs }
     ];
