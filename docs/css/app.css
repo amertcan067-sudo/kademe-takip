@@ -660,3 +660,14 @@ input[readonly] { background-color: rgba(255, 240, 222, .9); }
 }
 /* Hatalı alan kırmızı kenarı yukarıdaki sıcak kenarın önüne geçsin */
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--hata); box-shadow: 0 0 0 3px rgba(198, 40, 40, .14); }
+
+/* ================================================================
+   ÜST ÇUBUK: SABİT, ARKA PLANLA UYUMLU AÇIK ŞEFTALİ (proje sahibinin isteği)
+   ================================================================ */
+.ust { background: #FFE4CC; border-bottom: 1px solid #EDBF98; box-shadow: 0 1px 6px rgba(150, 70, 20, .08); }
+.ust-menu a { color: #6B4225; }
+.ust-menu a:hover { color: #3D2410; background: rgba(255, 255, 255, .55); }
+.ust-menu a[aria-current="page"] { color: #8A3A0A; background: rgba(194, 81, 12, .14); }
+.ust-kullanici { color: #6B4225; }
+.ust .btn-hayalet { color: #6B4225; }
+.ust .btn-hayalet:hover:not(:disabled) { background: rgba(255, 255, 255, .55); }
