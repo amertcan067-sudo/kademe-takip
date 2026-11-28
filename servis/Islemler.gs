@@ -950,7 +950,7 @@ function bekleyenFaturalar(veri, kullanici) {
 
   var faturaBekleyen = [];
   var disarida = [];
-  oku_('DisServis', ['KayitID', 'IsEmriNo', 'AracID', 'FirmaID', 'GonderimTarihi', 'DonusTarihi', 'YapilanIs', 'FaturaNo', 'KdvHaricTutar'])
+  oku_('DisServis', ['KayitID', 'IsEmriNo', 'AracID', 'FirmaID', 'GonderimTarihi', 'DonusTarihi', 'YapilanIs', 'FaturaNo', 'FaturaTarihi', 'KdvHaricTutar', 'KdvOrani', 'FaturaDosyasi'])
     .forEach(function (r) {
       if (!String(r.KayitID).trim()) return;
       if (ieDurum[String(r.IsEmriNo).trim()] === 'Iptal') return;
@@ -963,7 +963,12 @@ function bekleyenFaturalar(veri, kullanici) {
         firmaAdi: firmalar[String(r.FirmaID).trim()] || '',
         gonderimTarihi: tarihMetni_(r.GonderimTarihi),
         donusTarihi: tarihMetni_(r.DonusTarihi),
-        yapilanIs: String(r.YapilanIs)
+        yapilanIs: String(r.YapilanIs),
+        faturaNo: String(r.FaturaNo),
+        faturaTarihi: tarihMetni_(r.FaturaTarihi),
+        kdvHaricTutar: r.KdvHaricTutar,
+        kdvOrani: r.KdvOrani,
+        faturaDosyasi: String(r.FaturaDosyasi).trim()
       };
       if (bosMu_(r.DonusTarihi)) {
         o.gun = r.GonderimTarihi instanceof Date ? Math.round((bugun - r.GonderimTarihi.getTime()) / 86400000) : null;
@@ -973,6 +978,28 @@ function bekleyenFaturalar(veri, kullanici) {
       }
     });
   return { faturaBekleyen: faturaBekleyen, disarida: disarida };
+}
+
+/**
+ * Bir dış servis kaydına yalnızca fatura dosyasını (PDF veya fotoğraf) ekler; fatura bilgisi sonra girilebilir.
+ * Dosya Drive'da Faturalar/YYYY/MM altına kaydedilir, bağlantısı DisServis.FaturaDosyasi sütununa yazılır.
+ */
+function faturaDosyasiEkle(veri, kullanici) {
+  var ds = disServisBul_(veri.kayitId);
+  var ie = isEmriBul_(ds.IsEmriNo);
+  kapaliIsEmriKontrol_(ie); // K08
+  if (!veri.dosya) throw ktHata_('DOGRULAMA', 'Dosya seçin.', 'dosya');
+  var hazir = dosyaHazirla_(veri.dosya, 'dosya'); // K17
+  var kayitId = String(ds.KayitID);
+  var ad = [ds.IsEmriNo, ds.AracID, ds.FirmaID, bosMu_(ds.FaturaNo) ? kayitId : ds.FaturaNo].join('_');
+  var d = {
+    FaturaDosyasi: dosyaKaydet_('FaturaKlasorID', ad, hazir),
+    Yukleyen: kullanici.kullaniciAdi,
+    YuklemeZamani: new Date()
+  };
+  var eski = guncelle_('DisServis', ds._satir, d);
+  log_(kullanici, 'faturaDosyasiEkle', 'DisServis', kayitId, eski, d);
+  return { kayitId: kayitId, faturaDosyasi: d.FaturaDosyasi };
 }
 
 /* ================================================================== */

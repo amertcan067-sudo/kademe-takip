@@ -89,3 +89,12 @@ geçti. Uygulama Chrome'da telefon (390 px) ve masaüstü (1280 px) boyutunda u�
 Denenen akış: giriş, araç, km, yakıt, fotoğraflı iş emri, işçilik, parça alış/çıkış, dış servis, fatura
 ve kapatma. JavaScript hatası çıkmadı. T27 (sürüm güncelleme şeridi) de denendi.
 **Gerçek Google hesabında yapılacak bu testlerin yerini tutmaz.**
+
+## Ek C – Proje sahibinin sonradan istediği özellik: Bekleyen Faturalar'dan PDF yükleme
+
+| # | Adım | Beklenen sonuç | ✓ |
+|---|---|---|---|
+| T28 | O ile **Bekleyen Faturalar** → dönmüş bir kayıtta fatura PDF'ini seçip **Faturayı yükle** | "Fatura dosyası yüklendi"; kartta "📄 Fatura yüklendi"; Drive **Faturalar/YYYY/AA**'da PDF; E-Tablo **DisServis.FaturaDosyasi**'nda bağlantı | ☐ |
+| T29 | Aynı kartta **Faturayı aç** | PDF yeni sekmede açılır | ☐ |
+| T30 | **Fatura bilgisi gir** (no, tarih, tutar, KDV) → kaydet | Kayıt "Fatura bekleyen" listesinden çıkar | ☐ |
+| T31 | K ile aynı işlemi API'den dene (`faturaDosyasiEkle`) | YETKI_YOK | ☐ |

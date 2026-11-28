@@ -1331,6 +1331,69 @@
   }
 
   /* ---------------- Bekleyen Faturalar ---------------- */
+
+  /** Dönmüş, faturası tamamlanmamış dış servis kaydı: fatura PDF'i görme/yükleme ve fatura bilgisi girme. */
+  function bekleyenFaturaKarti(r) {
+    const yenile = () => APP().yenidenCiz();
+    const kart = h('div', { class: 'kart' },
+      h('h3', { style: 'margin-top:0' },
+        h('a', { href: '#/isemri/' + encodeURIComponent(r.isEmriNo) }, r.isEmriNo), ' · ', r.plaka || r.aracId, ' · ', r.firmaAdi || r.firmaId),
+      h('dl', { class: 'bilgi-listesi' },
+        h('dt', null, 'Yapılan iş'), h('dd', null, r.yapilanIs),
+        h('dt', null, 'Gönderim / dönüş'), h('dd', null, B.tarih(r.gonderimTarihi) + ' → ' + B.tarih(r.donusTarihi)),
+        r.faturaNo ? [h('dt', null, 'Fatura no'), h('dd', null, r.faturaNo)] : null));
+
+    // Fatura dosyası: varsa aç, yoksa / değiştirmek için yükle
+    const dosyaAlani = h('div', { class: r.faturaDosyasi ? 'basari-kutu' : 'uyari-kutu' });
+    if (r.faturaDosyasi) {
+      dosyaAlani.append(
+        h('strong', null, '📄 Fatura yüklendi '),
+        h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => dosyaAc(r.faturaDosyasi) }, 'Faturayı aç'));
+    } else {
+      dosyaAlani.append(h('strong', null, 'Fatura dosyası yüklenmedi.'));
+    }
+    kart.appendChild(dosyaAlani);
+
+    const yf = new Form();
+    const dosya = h('input', { type: 'file', accept: 'application/pdf,image/*' });
+    const yDugme = h('button', { type: 'submit', class: 'btn' }, r.faturaDosyasi ? 'Yeni dosyayı yükle' : 'Faturayı yükle');
+    yf.el.append(
+      yf.alan('dosya', r.faturaDosyasi ? 'Faturayı değiştir (PDF veya fotoğraf)' : 'Fatura PDF\'i (veya fotoğrafı)', dosya,
+        { zorunlu: true, aciklama: 'En çok 10 MB' }),
+      yDugme);
+    yf.alanlar.dosya.deger = () => (dosya.files[0] ? dosya.files[0].name : '');
+    yf.gonderim(yDugme, async () => {
+      const hazir = await dosyaHazirlaVeyaHata(yf, dosya.files[0]);
+      await API().cagir('faturaDosyasiEkle', { kayitId: r.kayitId, dosya: { ad: hazir.ad, mime: hazir.mime, base64: hazir.base64 } }, { istekId: yf.istekId });
+      bildir('Fatura dosyası yüklendi.');
+      yenile();
+    });
+    kart.appendChild(r.faturaDosyasi ? h('details', { class: 'diger' }, h('summary', null, 'Faturayı değiştir'), yf.el) : yf.el);
+
+    // Fatura bilgisi
+    const v0 = veri();
+    const f = new Form();
+    const oranlar = ((v0.listeler && v0.listeler.KdvOrani) || [0, 0.01, 0.1, 0.2]).map((o) => ({ deger: Number(o), etiket: B.oran(o) }));
+    const varsayilan = r.kdvOrani !== '' && r.kdvOrani !== undefined ? Number(r.kdvOrani) : (v0.parametreler ? v0.parametreler.varsayilanKdvOrani : 0.2);
+    const dugme = h('button', { type: 'submit', class: 'btn btn-birincil' }, 'Fatura bilgisini kaydet');
+    f.el.append(
+      f.alan('faturaNo', 'Fatura no', metinGirisi({ value: r.faturaNo || '' }), { zorunlu: true }),
+      f.alan('faturaTarihi', 'Fatura tarihi', tarihGirisi(r.faturaTarihi || B.bugun()), { zorunlu: true }),
+      f.alan('kdvHaricTutar', 'KDV hariç tutar (TL)', sayiGirisi(false, { value: r.kdvHaricTutar !== '' && r.kdvHaricTutar !== undefined ? B.sayi(r.kdvHaricTutar) : '' }), { zorunlu: true }),
+      f.alan('kdvOrani', 'KDV oranı', secimKutusu(oranlar, varsayilan), { zorunlu: true }),
+      dugme);
+    f.gonderim(dugme, async () => {
+      const s = await API().cagir('faturaGir', {
+        kayitId: r.kayitId, faturaNo: f.deger('faturaNo'), faturaTarihi: f.deger('faturaTarihi'),
+        kdvHaricTutar: f.sayi('kdvHaricTutar'), kdvOrani: Number(f.deger('kdvOrani'))
+      }, { istekId: f.istekId });
+      bildir('Fatura kaydedildi. Genel toplam: ' + B.para(s.genelToplam));
+      yenile();
+    });
+    kart.appendChild(h('details', { class: 'diger' }, h('summary', null, 'Fatura bilgisi gir'), f.el));
+    return kart;
+  }
+
   async function faturalar(kap) {
     baslik(kap, 'Bekleyen Faturalar');
     const d = await yukle(kap, () => API().cagir('bekleyenFaturalar', {}));
@@ -1343,9 +1406,12 @@
       { baslik: 'Yapılan iş', deger: (r) => r.yapilanIs }
     ];
     kap.appendChild(h('h2', null, 'Fatura bekleyen (' + d.faturaBekleyen.length + ')'));
-    kap.appendChild(d.faturaBekleyen.length
-      ? tablo(temel.concat([{ baslik: 'Dönüş', deger: (r) => B.tarih(r.donusTarihi) }]), d.faturaBekleyen, git)
-      : bosMesaj('Fatura bekleyen kayıt yok.'));
+    if (d.faturaBekleyen.length) {
+      kap.appendChild(h('p', { class: 'soluk' }, 'Dış servisten dönen araçlar. Fatura PDF\'ini yükleyin, ardından fatura bilgisini girin.'));
+      d.faturaBekleyen.forEach((r) => kap.appendChild(bekleyenFaturaKarti(r)));
+    } else {
+      kap.appendChild(bosMesaj('Fatura bekleyen kayıt yok.'));
+    }
     kap.appendChild(h('h2', null, 'Dışarıdaki araçlar (' + d.disarida.length + ')'));
     kap.appendChild(d.disarida.length
       ? tablo(temel.concat([

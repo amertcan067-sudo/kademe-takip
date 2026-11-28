@@ -35,6 +35,7 @@ function islemTablosu_() {
     disServisDonus:    { fn: disServisDonus,    roller: 'KOY', yazma: true },
     faturaGir:         { fn: faturaGir,         roller: 'OY',  yazma: true },
     bekleyenFaturalar: { fn: bekleyenFaturalar, roller: 'OY' },
+    faturaDosyasiEkle: { fn: faturaDosyasiEkle, roller: 'OY',  yazma: true }, // proje sahibinin isteğiyle eklendi
     dosyaGetir:        { fn: dosyaGetir,        roller: 'KOY' }, // fatura dosyaları K'ye verilmez (Dosya.gs)
     isEmriKapat:       { fn: isEmriKapat,       roller: 'OY',  yazma: true }
   };
