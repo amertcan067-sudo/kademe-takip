@@ -52,6 +52,7 @@ function kurulum() {
   PropertiesService.getScriptProperties().setProperty('SS_ID', ss.getId());
   _kt.ss = ss;
   _kt.basliklar = {};
+  _kt.tablo = {};
   var rapor = ['KURULUM RAPORU', ''];
 
   // 1) Saat dilimi

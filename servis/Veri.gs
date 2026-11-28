@@ -5,11 +5,12 @@
  * Kural: sütunlar her zaman BAŞLIK ADIYLA bulunur; sütun numarası koda yazılmaz.
  */
 
-var SURUM_SERVIS = '1.0.0';
+var SURUM_SERVIS = '1.0.1';
 var TZ = 'Europe/Istanbul';
 
 // Bir çalıştırma boyunca geçerli küçük bellek (her istekte sıfırdan başlar).
-var _kt = { ss: null, basliklar: {} };
+// tablo: aynı istekte bir sekme bir kez okunur (hız için); o sekmeye yazılınca silinir.
+var _kt = { ss: null, basliklar: {}, tablo: {} };
 
 /* ------------------------------------------------------------------ */
 /* Hatalar                                                             */
@@ -70,7 +71,8 @@ function sutunNo_(ad, sutun) {
 }
 
 function tumSutunlar_(ad) {
-  return Object.keys(basliklar_(ad).harita);
+  tablo_(ad);
+  return Object.keys(_kt.basliklar[ad].harita);
 }
 
 /* ------------------------------------------------------------------ */
@@ -78,23 +80,39 @@ function tumSutunlar_(ad) {
 /* ------------------------------------------------------------------ */
 
 /**
- * Sekmeden yalnızca istenen sütunların bulunduğu aralığı toplu okur.
+ * Sekmenin tamamını (başlık dahil) TEK okumada alır ve bu istek boyunca saklar.
+ * Başlık eşlemesi de buradan çıkarılır; böylece başlık için ayrıca okuma yapılmaz.
+ * Döner: veri satırları (başlıksız), sayfadaki sırayla.
+ */
+function tablo_(ad) {
+  if (_kt.tablo[ad]) return _kt.tablo[ad];
+  var sh = sekme_(ad);
+  var tum = sh.getDataRange().getValues();
+  var harita = {};
+  var basliklar = tum.length ? tum[0] : [];
+  for (var i = 0; i < basliklar.length; i++) {
+    var b = String(basliklar[i]).trim();
+    if (b && !(b in harita)) harita[b] = i;
+  }
+  _kt.basliklar[ad] = { sh: sh, harita: harita, sutunSayisi: Math.max(basliklar.length, 1) };
+  _kt.tablo[ad] = tum.slice(1);
+  return _kt.tablo[ad];
+}
+
+/**
+ * Sekmeden istenen sütunları döner (sekme bu istekte bir kez okunur).
  * Döner: [{_satir: satırNo, Sutun: deger, ...}] (sayfadaki sırayla; boş satırlar atlanır)
  */
 function oku_(ad, sutunlar) {
-  var b = basliklar_(ad);
+  var veri = tablo_(ad);
   var idx = sutunlar.map(function (s) { return sutunNo_(ad, s); });
-  var min = Math.min.apply(null, idx);
-  var max = Math.max.apply(null, idx);
-  var son = b.sh.getLastRow();
-  if (son < 2) return [];
-  var veri = b.sh.getRange(2, min + 1, son - 1, max - min + 1).getValues();
   var sonuc = [];
   for (var r = 0; r < veri.length; r++) {
     var o = { _satir: r + 2 };
     var bos = true;
     for (var j = 0; j < sutunlar.length; j++) {
-      var v = veri[r][idx[j] - min];
+      var v = veri[r][idx[j]];
+      if (v === undefined) v = '';
       o[sutunlar[j]] = v;
       if (v !== '' && v !== null) bos = false;
     }
@@ -116,14 +134,19 @@ function satirOku_(ad, satirNo) {
 function bul_(ad, sutun, deger) {
   deger = String(deger === null || deger === undefined ? '' : deger).trim();
   if (!deger) return null;
-  var b = basliklar_(ad);
-  var c = sutunNo_(ad, sutun);
-  var son = b.sh.getLastRow();
-  if (son < 2) return null;
-  var hucre = b.sh.getRange(2, c + 1, son - 1, 1)
-    .createTextFinder(deger).matchEntireCell(true).matchCase(true).findNext();
-  if (!hucre) return null;
-  return satirOku_(ad, hucre.getRow());
+  // Sekme bu istekte bir kez okunur ve bellekte aranır. (TextFinder başlık + arama + satır için
+  // 3 ayrı Google çağrısı yapıyordu; birkaç bin satırlık sekmelerde tek okuma çok daha hızlı.)
+  var t = tablo_(ad);
+  var ci = sutunNo_(ad, sutun);
+  var h = _kt.basliklar[ad].harita;
+  for (var r = 0; r < t.length; r++) {
+    if (String(t[r][ci]).trim() === deger) {
+      var o = { _satir: r + 2 };
+      Object.keys(h).forEach(function (k) { o[k] = t[r][h[k]] === undefined ? '' : t[r][h[k]]; });
+      return o;
+    }
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -143,6 +166,7 @@ function hucreDegeri_(v) {
 /** Yeni kaydı ilk boş satıra ekler (appendRow). kayit: {SutunAdi: deger} */
 function ekle_(ad, kayit) {
   var b = basliklar_(ad);
+  delete _kt.tablo[ad];
   var satir = [];
   for (var i = 0; i < b.sutunSayisi; i++) satir.push('');
   Object.keys(kayit).forEach(function (k) {
@@ -154,6 +178,7 @@ function ekle_(ad, kayit) {
 /** Bir satırda yalnızca verilen sütunları değiştirir. Döner: değişen alanların eski değerleri. */
 function guncelle_(ad, satirNo, degisiklik) {
   var b = basliklar_(ad);
+  delete _kt.tablo[ad];
   var mevcut = b.sh.getRange(satirNo, 1, 1, b.sutunSayisi).getValues()[0];
   var eski = {};
   Object.keys(degisiklik).forEach(function (k) {

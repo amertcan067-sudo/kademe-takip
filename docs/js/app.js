@@ -35,9 +35,24 @@
 
   /* ---------------- Oturum ---------------- */
 
+  // Son başlangıç verisi cihazda saklanır: uygulama açılınca ekran beklemeden çizilir,
+  // güncel veri arka planda gelir. Çıkışta ve oturum bitince silinir.
+  const VERI_ANAHTARI = 'kt_veri';
+
+  function veriKaydet(v) {
+    try { localStorage.setItem(VERI_ANAHTARI, JSON.stringify(v)); } catch (e) { /* yer yoksa önemli değil */ }
+  }
+  function veriOku() {
+    try { return JSON.parse(localStorage.getItem(VERI_ANAHTARI) || 'null'); } catch (e) { return null; }
+  }
+  function veriSil() {
+    try { localStorage.removeItem(VERI_ANAHTARI); } catch (e) { /* yok say */ }
+  }
+
   async function baslangicYukle() {
     const v = await API.cagir('baslangicVerisi', {});
     app.durum = v;
+    veriKaydet(v);
     ustCiz();
     return v;
   }
@@ -61,6 +76,7 @@
   function oturumBitti() {
     app.durum = null;
     API.tokenSil();
+    veriSil();
     UI.bildir('Oturum süresi doldu', 'uyari');
     ustCiz();
     if (location.hash !== '#/giris') location.hash = '#/giris';
@@ -70,6 +86,7 @@
   async function cikisYap() {
     try { await API.cagir('cikis', {}); } catch (e) { /* çevrimdışı olabilir; yerelde yine çıkılır */ }
     API.tokenSil();
+    veriSil();
     app.durum = null;
     ustCiz();
     location.hash = '#/giris';
@@ -245,6 +262,18 @@
     baglantiDurumu();
     window.addEventListener('hashchange', ciz);
 
+    const kayitli = API.tokenAl() ? veriOku() : null;
+    if (kayitli && kayitli.kullanici) {
+      // Hızlı açılış: son veriyle hemen çiz, güncelini arka planda al.
+      app.durum = kayitli;
+      ustCiz();
+      if (!location.hash || location.hash === '#' || location.hash === '#/') location.replace('#/ana');
+      ciz();
+      baslangicYukle()
+        .then(() => { if (location.hash === '#/ana') ciz(); })
+        .catch((e) => console.error('Veriler yenilenemedi', e)); // OTURUM_YOK ise api.js girişe döndürür
+      return;
+    }
     if (API.tokenAl()) {
       try {
         await baslangicYukle();

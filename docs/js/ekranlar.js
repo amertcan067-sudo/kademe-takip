@@ -102,6 +102,15 @@
     return (veri().araclar || []).find((a) => a.aracId === aracId) || null;
   }
 
+  /** Kayıttan hemen sonra ekrandaki araç bilgisini günceller (sunucudan tazesi arka planda gelir). */
+  function sayacYerelGuncelle(aracId, km, saat) {
+    const a = aracBul(aracId);
+    if (!a) return;
+    if (km !== null && km !== undefined) a.guncelKm = km;
+    if (saat !== null && saat !== undefined) a.guncelSaat = saat;
+    if ((km !== null && km !== undefined) || (saat !== null && saat !== undefined)) a.sayacTarihi = B.bugun();
+  }
+
   function sayacOzeti(a) {
     if (!a) return '';
     const p = [];
@@ -609,9 +618,10 @@
       await API().cagir('sayacKaydet', v, { istekId: f.istekId });
       km.value = '';
       saat.value = '';
-      await APP().verileriYenile();
+      sayacYerelGuncelle(v.aracId, v.km, v.saat);
       bilgi.textContent = sayacOzeti(aracBul(v.aracId));
       bildir('Sayaç kaydedildi.');
+      APP().verileriYenile();
     });
     kap.appendChild(f.el);
   }
@@ -645,9 +655,10 @@
       if (!saatAlan.hidden) v.saat = f.sayi('saat');
       await API().cagir('yakitKaydet', v, { istekId: f.istekId });
       ['litre', 'tutar', 'km', 'saat'].forEach((a) => { f.alanlar[a].input.value = ''; });
-      await APP().verileriYenile();
+      sayacYerelGuncelle(v.aracId, v.km, v.saat);
       bilgi.textContent = sayacOzeti(aracBul(v.aracId));
       bildir('Yakıt kaydedildi.');
+      APP().verileriYenile();
     });
     kap.appendChild(f.el);
   }
@@ -874,7 +885,9 @@
         f.gonderim(dugme, async () => {
           const s = await API().cagir('parcaCikis', { isEmriNo: no, parcaKodu: parca.deger(), miktar: f.sayi('miktar') }, { istekId: f.istekId });
           bildir('Parça çıkışı yapıldı: ' + B.para(s.tutar) + '. Kalan stok: ' + B.sayi(s.kalanStok));
-          await APP().verileriYenile();
+          const yp = (veri().parcalar || []).find((x) => x.parcaKodu === parca.deger());
+          if (yp) yp.stok = s.kalanStok;
+          APP().verileriYenile();
           yenile();
         });
         kap.appendChild(f.el);
@@ -1091,7 +1104,12 @@
       if (!saatAlan.hidden) v.guncelSaat = f.sayi('guncelSaat');
       const s = await API().cagir('aracEkle', v, { istekId: f.istekId });
       bildir(s.aracId + ' kaydedildi.');
-      await APP().verileriYenile();
+      (veri().araclar || []).push({
+        aracId: s.aracId, plaka: v.plaka.toUpperCase().replace(/\s+/g, ' '), tur: v.tur, sayacTuru: v.sayacTuru,
+        guncelKm: v.guncelKm === undefined ? null : v.guncelKm, guncelSaat: v.guncelSaat === undefined ? null : v.guncelSaat,
+        sayacTarihi: (v.guncelKm || v.guncelSaat) ? B.bugun() : '', durum: 'Aktif'
+      });
+      APP().verileriYenile();
       location.hash = '#/arac/' + encodeURIComponent(s.aracId);
     });
     kap.appendChild(f.el);
@@ -1181,7 +1199,7 @@
       }
       await API().cagir('aracGuncelle', v, { istekId: f.istekId });
       bildir('Araç bilgileri kaydedildi.');
-      await APP().verileriYenile();
+      APP().verileriYenile();
       APP().yenidenCiz();
     });
     return h('details', { class: 'diger' }, h('summary', null, '✎ Düzenle'), f.el);
@@ -1251,9 +1269,10 @@
       f.alanlar.miktar.input.value = '';
       f.alanlar.birimFiyat.input.value = '';
       f.alanlar.faturaNo.input.value = '';
-      await APP().verileriYenile();
+      if (p) { p.nesne.stok = s.yeniStok; if ('ortMaliyet' in p.nesne) p.nesne.ortMaliyet = s.yeniOrtMaliyet; }
       sonucKutu.hidden = false;
       bildir('Parça alışı kaydedildi.');
+      APP().verileriYenile();
     });
     kap.appendChild(f.el);
   }
@@ -1277,8 +1296,9 @@
         parcaAdi: f.deger('parcaAdi'), birim: f.deger('birim'), minStok: f.sayi('minStok'),
         kategori: f.deger('kategori'), uyumluAracTurleri: f.deger('uyumluAracTurleri'), rafYeri: f.deger('rafYeri')
       }, { istekId: f.istekId });
-      await APP().verileriYenile();
+      (veri().parcalar || []).push({ parcaKodu: s.parcaKodu, parcaAdi: f.deger('parcaAdi'), birim: f.deger('birim'), minStok: f.sayi('minStok') || 0, stok: 0, ortMaliyet: 0 });
       bildir(s.parcaKodu + ' kodu ile kaydedildi.');
+      APP().verileriYenile();
       location.hash = '#/stok';
     });
     kap.appendChild(f.el);
@@ -1302,9 +1322,10 @@
         firmaAdi: f.deger('firmaAdi'), tur: f.deger('tur'), vergiNo: f.deger('vergiNo'),
         telefon: f.deger('telefon'), adres: f.deger('adres')
       }, { istekId: f.istekId });
+      (veri().firmalar || []).push({ firmaId: s.firmaId, firmaAdi: f.deger('firmaAdi'), tur: f.deger('tur') });
       Object.values(f.alanlar).forEach((a) => { if (a.input.tagName !== 'SELECT') a.input.value = ''; });
-      await APP().verileriYenile();
       bildir(s.firmaId + ' kodu ile kaydedildi.');
+      APP().verileriYenile();
     });
     kap.appendChild(f.el);
   }
