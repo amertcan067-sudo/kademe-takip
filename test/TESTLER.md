@@ -42,7 +42,7 @@ Testler sırayla yapılır. T09–T22 **TM-02** aracı üzerindedir.
 | T24 | Kullanicilar'da K'yi Aktif=Hayir yap | K'nin oturumu açıkken Sheets'te Aktif=Hayir yazın, 60 sn sonra K ile herhangi bir ekranı yenileyin | En geç 60 sn içinde "Oturum süresi doldu", giriş ekranına döner | ☐ |
 | T25 | Aynı akışı bilgisayar tarayıcısında yap | Bilgisayarda Chrome/Edge ile | Aynı sonuçlar; geniş ekranda üstte menü çubuğu, listeler tablo görünümünde | ☐ |
 | T26 | gunlukBakim'i elle çalıştır | Apps Script editöründe `Kurulum.gs` → fonksiyon **gunlukBakim** → Çalıştır | Yedekler'de bugünün `Yedek_YYYY-AA-GG` kopyası; süresi dolmuş oturumlar silinmiş | ☐ |
-| T27 | Kodu güncelleyip "Yeni sürüm" ile yayınla, SURUM artır | KURULUM.md 8. adım (`config.js` ve `sw.js`'de 1.0.0 → 1.0.1) | Uygulamada "Yeni sürüm hazır – Yenile" şeridi; servis adresi değişmemiş | ☐ |
+| T27 | Kodu güncelleyip "Yeni sürüm" ile yayınla, SURUM artır | KURULUM.md 8. adım (`config.js` ve `sw.js`'de 1.0.1 → 1.0.2) | Uygulamada "Yeni sürüm hazır – Yenile" şeridi; servis adresi değişmemiş | ☐ |
 
 ---
 
