@@ -643,3 +643,35 @@ details[open] > :not(summary) { animation: bolumAc 200ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
   .kutucuk::after, .ozet-oge::after, .btn::after { animation: none; transform: translate3d(-25%, 0, 0); }
 }
+
+/* ================================================================
+   FORM ALANLARI: ARKA PLANLA UYUMLU SICAK ZEMİN + ORTASINDAN GEÇEN İNCE IŞIK (proje sahibinin isteği)
+   Krem-şeftali zemin, yumuşak turuncu kenar. İnce çapraz ışık 6 sn'de bir soldan sağa geçer
+   (düğmelerle aynı ritim). Kutuya odaklanınca ışık durur ki yazarken dikkat dağılmasın.
+   ================================================================ */
+input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="tel"],
+input[type="search"], select, textarea {
+  background-color: rgba(255, 246, 234, .92);
+  background-image: linear-gradient(105deg, rgba(255, 255, 255, 0) 47.5%, rgba(255, 214, 150, .55) 48.8%, #FFFFFF 50%, rgba(255, 214, 150, .55) 51.2%, rgba(255, 255, 255, 0) 52.5%);
+  background-size: 300% 100%; background-repeat: no-repeat; background-position: 150% 0;
+  border-color: #E8C39C; color: #2B1D10;
+  animation: alanIsik 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes alanIsik {
+  0% { background-position: 150% 0; }
+  40% { background-position: -50% 0; }
+  100% { background-position: -50% 0; }
+}
+input::placeholder, textarea::placeholder { color: #A8835F; }
+input:hover, select:hover, textarea:hover { border-color: #D9A672; }
+input:focus, select:focus, textarea:focus {
+  animation: none; background-image: none; background-color: #FFFBF5;
+  border-color: #E07A1F; box-shadow: 0 0 0 3px rgba(224, 122, 31, .22);
+}
+input[readonly] { background-color: rgba(255, 240, 222, .9); }
+.ara-kutu .simge { color: #A8835F; }
+@media (prefers-reduced-motion: reduce) {
+  input, select, textarea { animation: none !important; background-image: none !important; }
+}
+/* Hatalı alan kırmızı kenarı yukarıdaki sıcak kenarın önüne geçsin */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--hata); box-shadow: 0 0 0 3px rgba(198, 40, 40, .14); }
