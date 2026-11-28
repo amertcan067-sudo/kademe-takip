@@ -90,40 +90,25 @@ a { color: var(--vurgu); text-underline-offset: 2px; }
 :focus-visible { outline: 3px solid var(--vurgu); outline-offset: 2px; border-radius: 4px; }
 
 /* ================================================================
-   ARKA PLAN: ÇİZGİYLE GELEN YENİ RENK (sarı → turuncu → gül pembesi → sarı)
-   Her renk ~3 sn durur; sonra yeni rengin parlak çizgisi soldan sağa geçer, çizginin arkasında
-   yeni renk ortaya çıkar (1,8 sn). Tam tur 14,4 sn.
-   Kurgu: dört panel yan yana bir şeritte (sarı', pembe, turuncu, sarı). Her panel kendi ekran
-   penceresinden 25vw sola uzanır (alttaki eski rengin üstünü örtmek için) ve sağında 25vw'lik
-   çapraz "çizgi" kenarı vardır. Soldaki panel sağdakinin üstündedir. Şerit 125vw'lik adımlarla
-   sağa kayar; duruşlarda çizgiler ekran dışında kalır. Yalnızca transform (pil yormaz).
+   ARKA PLAN: DÜĞMELERLE AYNI AKAN GEÇİŞ (açık tonlarda)
+   Kaydet düğmesindeki renk sırası (yanık turuncu → turuncu → kehribar → gül → mürdüm → turuncu)
+   yumuşakça karışarak soldan sağa sürekli akar. Desen her 150vw'de bir tekrar eder ve aynı renkle
+   başlayıp bittiği için akış dikişsizdir. Yalnızca transform (ekran yeniden boyanmaz, pil yormaz).
    ================================================================ */
-.zemin-renk { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #FFE27A; }
-.zemin-renk .gecis {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 500vw;
-  will-change: transform; transform: translate3d(-375vw, 0, 0);
-  animation: renkGecis 14.4s infinite;
+.zemin-renk { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #FFD3B0; }
+.zemin-renk .akis {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 300vw;
+  background-image: linear-gradient(90deg,
+    #FFC09A 0%, #FFCB8C 20%, #FFDB8E 40%, #F8B2C4 62%, #ECB0CF 78%, #FFC09A 100%);
+  background-size: 150vw 100%; background-repeat: repeat-x;
+  will-change: transform;
+  animation: renkAkis 12s linear infinite;
 }
-.zemin-renk .gecis i { position: absolute; top: -5%; bottom: -5%; width: 150vw; }
-/* Panel j: sol = j*125vw - 25vw; düz renk %0–83, çizgi %83–100 */
-.zemin-renk .gecis .p0 { left: -25vw;  z-index: 4; background: linear-gradient(100deg, #FFE27A 0%, #FFF1B8 80%, #FFC400 85.5%, #FFF9E0 87.5%, #FFC400 89.5%, rgba(255, 196, 0, 0) 97%); }
-.zemin-renk .gecis .p1 { left: 100vw;  z-index: 3; background: linear-gradient(100deg, #F59AAE 0%, #FBC9D4 80%, #EE5D80 85.5%, #FFE6EC 87.5%, #EE5D80 89.5%, rgba(238, 93, 128, 0) 97%); }
-.zemin-renk .gecis .p2 { left: 225vw;  z-index: 2; background: linear-gradient(100deg, #FFB46E 0%, #FFD3A6 80%, #FF8A1F 85.5%, #FFF0E0 87.5%, #FF8A1F 89.5%, rgba(255, 138, 31, 0) 97%); }
-.zemin-renk .gecis .p3 { left: 350vw;  z-index: 1; background: linear-gradient(100deg, #FFE27A 0%, #FFF1B8 80%, #FFC400 85.5%, #FFF9E0 87.5%, #FFC400 89.5%, rgba(255, 196, 0, 0) 97%); }
-/* 3 sn bekle, 1,8 sn süpür (×3). sarı → turuncu → pembe → sarı' (sarı' = sarı: döngü dikişsiz) */
-@keyframes renkGecis {
-  0%      { transform: translate3d(-375vw, 0, 0); animation-timing-function: linear; }
-  20.83%  { transform: translate3d(-375vw, 0, 0); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
-  33.33%  { transform: translate3d(-250vw, 0, 0); animation-timing-function: linear; }
-  54.17%  { transform: translate3d(-250vw, 0, 0); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
-  66.67%  { transform: translate3d(-125vw, 0, 0); animation-timing-function: linear; }
-  87.5%   { transform: translate3d(-125vw, 0, 0); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
-  100%    { transform: translate3d(0, 0, 0); }
-}
+@keyframes renkAkis { from { transform: translate3d(-150vw, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 /* Üstte hafif beyaz perde: yazılar her renkte okunaklı kalsın */
 .zemin-renk .perdeleme {
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .10) 40%, rgba(255, 255, 255, .25) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .08) 40%, rgba(255, 255, 255, .22) 100%);
 }
 
 /* ================================================================
@@ -591,7 +576,7 @@ details[open] > :not(summary) { animation: bolumAc 200ms var(--ease-out); }
     animation: solarakGir 150ms ease-out both;
   }
   .perde.kapaniyor .pencere { animation: perdeKapa 120ms ease-out forwards; }
-  .zemin-renk .gecis { animation: none; transform: translate3d(-375vw, 0, 0); }
+  .zemin-renk .akis { animation: none; transform: translate3d(-75vw, 0, 0); }
   .btn:active:not(:disabled), .secenek:active, .kutucuk:active, .ozet-oge:active { transform: none; }
   details.diger > summary::before { transition: none; }
   .btn[aria-busy="true"]::before, .yukleniyor::before { animation-duration: 1600ms; }
