@@ -18,6 +18,9 @@
 
 * { box-sizing: border-box; }
 
+/* "hidden" özniteliği her zaman gizlesin (display kuralları onu ezmesin) */
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {
