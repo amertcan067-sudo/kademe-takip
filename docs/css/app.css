@@ -145,12 +145,14 @@ a { color: var(--renk-vurgu-yazi); text-underline-offset: 3px; text-decoration-t
     backdrop-filter: saturate(1.6) blur(16px);
   }
 }
-.marka { display: inline-flex; align-items: center; text-decoration: none; color: var(--renk-yazi); min-height: var(--dokunma); align-self: center; }
+.marka { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--renk-yazi); min-height: var(--dokunma); align-self: center; }
 .marka-ad { font-weight: 700; font-size: 17px; letter-spacing: -.02em; white-space: nowrap; }
+.marka-logo { width: 36px; height: 36px; flex: none; }
 .ust-menu { display: none; gap: 2px; margin-left: 16px; position: relative; align-items: center; }
 .ust-menu a {
   text-decoration: none; color: var(--renk-yazi-2); font-weight: 500; font-size: 15px;
   padding: 0 12px; min-height: 40px; display: inline-flex; align-items: center; border-radius: var(--r-sm);
+  white-space: nowrap;
   position: relative;
 }
 .ust-menu a::before { /* üzerine gelince hafif zemin (opacity ile) */
@@ -200,6 +202,12 @@ a { color: var(--renk-vurgu-yazi); text-underline-offset: 3px; text-decoration-t
   .ust { padding-left: 24px; padding-right: 24px; }
   .ust-menu { display: flex; }
   .ust .menu-dugme { display: none; }
+}
+/* Dar masaüstü: menü tek satırda kalsın diye yazı yerine yalnızca logo (logoda zaten KADEME yazıyor) */
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .ust .marka-ad { display: none; }
+  .ust-menu { margin-left: 8px; }
+  .ust-menu a { padding: 0 10px; }
 }
 @keyframes panelAc { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
 
@@ -740,6 +748,7 @@ p.yukleniyor::before {
    ================================================================ */
 .giris-kutu { max-width: 400px; margin: 9vh auto 24px; }
 .giris-ust { margin-bottom: 20px; }
+.giris-logo { display: block; width: 72px; height: 72px; margin: 0 0 14px; }
 .giris-ust h1 { margin: 0 0 4px; font-size: 30px; }
 .giris-ust p { margin: 0; color: var(--renk-yazi-soluk); }
 .giris-kutu .kart { padding: 24px; border-radius: var(--r-xl); }

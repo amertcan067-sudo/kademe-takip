@@ -656,6 +656,7 @@
     });
     kap.append(h('div', { class: 'giris-kutu' },
       h('div', { class: 'giris-ust' },
+        h('img', { class: 'giris-logo', src: './icons/logo-128.png', alt: '', width: 72, height: 72 }),
         h('h1', null, 'Kademe Takip'),
         h('p', null, 'Araç bakım ve onarım takibi')),
       h('div', { class: 'kart' }, f.el),

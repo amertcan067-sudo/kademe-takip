@@ -3,7 +3,7 @@
 //
 // ÖNEMLİ: Güncelleme yaptığınızda bu SURUM'u config.js'deki SURUM ile aynı değere getirin.
 // Tarayıcı yeni sürümü ancak bu dosya değiştiğinde fark eder.
-const SURUM = '1.8.0';
+const SURUM = '1.8.1';
 const ONBELLEK = 'kt-' + SURUM;
 
 const KABUK = [
@@ -33,7 +33,9 @@ const KABUK = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/favicon-32.png',
+  './icons/logo-128.png'
 ];
 
 self.addEventListener('install', (olay) => {

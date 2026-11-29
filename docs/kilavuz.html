@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F2F2F2">
   <title>Kademe Takip – Kullanım Kılavuzu</title>
-  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="preload" href="./vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./vendor/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
@@ -37,6 +38,7 @@
     .ust { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 20px;
       background: rgba(245,245,245,.82); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
       border-bottom: 1px solid rgba(201,198,193,.6); }
+    .ust .marka img { width: 32px; height: 32px; margin-right: 8px; vertical-align: middle; }
     .ust .marka { font-weight: 700; letter-spacing: -.02em; color: var(--yazi); text-decoration: none; font-size: 17px; }
     .ust .marka span { font-weight: 500; color: var(--soluk); }
     .ust .geri { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
@@ -145,7 +147,7 @@
 </head>
 <body>
   <header class="ust">
-    <a class="marka" href="#basa">Kademe Takip <span>· Kullanım Kılavuzu</span></a>
+    <a class="marka" href="#basa"><img src="./icons/logo-128.png" alt="" width="32" height="32">Kademe Takip <span>· Kullanım Kılavuzu</span></a>
     <a class="geri" href="./#/ana">Uygulamaya dön</a>
   </header>
 

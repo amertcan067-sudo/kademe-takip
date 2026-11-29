@@ -116,6 +116,7 @@
     }, simge('menu', 22));
     ust.replaceChildren(
       h('a', { class: 'marka', href: '#/ana', 'aria-label': 'Kademe Takip – ana menü' },
+        h('img', { class: 'marka-logo', src: './icons/logo-128.png', alt: '', width: 36, height: 36 }),
         h('span', { class: 'marka-ad' }, 'Kademe Takip')),
       h('nav', { class: 'ust-menu', id: 'ust-menu', 'aria-label': 'Menü', onclick: (e) => { if (e.target.closest('a')) menuAc(false); } },
         h('div', { class: 'menu-panel-kullanici' }, simge('kisi', 18), d.kullanici.adSoyad),
@@ -363,6 +364,7 @@
           // Bağlantı yok vb.: veri gerektiren ekranlar çalışmaz; tekrar deneme düğmesi göster.
           const icerik = document.getElementById('icerik');
           icerik.replaceChildren(h('div', { class: 'giris-kutu' },
+            h('img', { class: 'giris-logo', src: './icons/logo-128.png', alt: '', width: 72, height: 72 }),
             h('h1', null, 'Kademe Takip'),
             h('div', { class: 'hata-kutu', role: 'alert' }, e.mesaj || 'Sunucuya ulaşılamadı.'),
             h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => location.reload() }, 'Tekrar dene')));
