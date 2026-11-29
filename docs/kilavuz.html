@@ -121,6 +121,7 @@
 
     /* Durum akışı */
     .akis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 12px 0 6px; font-size: 14px; }
+    td .d { white-space: nowrap; display: inline-block; }
     .akis .d { padding: 3px 10px; border-radius: 999px; font-weight: 600; border: 1px solid; white-space: nowrap; }
     .akis .ok { color: var(--soluk); }
     .d-acik { background: var(--vurgu-soluk); color: var(--vurgu-yazi); border-color: #E4D3C9; }
@@ -143,9 +144,66 @@
       figure { break-inside: avoid; }
       figure.telefon .ekran.uzun, figure.masaustu .ekran.uzun { max-height: none; overflow: visible; }
     }
+
+    /* ===== Animasyonlar ===== */
+    /* .anim sınıfını <head> içindeki küçük betik ekler: betik yoksa ya da "hareketi azalt" açıksa her şey baştan görünür. */
+    @keyframes kYuksel { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes kParla { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+    .okuma { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 20; background: linear-gradient(90deg, #8E9298, #2B2E33);
+      transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+
+    /* Giriş kutusu: başlık, metin ve rol kartları sırayla */
+    .anim .giris-bolum > * { animation: kYuksel 700ms cubic-bezier(.22, 1, .36, 1) both; }
+    .anim .giris-bolum > :nth-child(2) { animation-delay: 80ms; } .anim .giris-bolum > :nth-child(3) { animation-delay: 160ms; }
+    .anim .giris-bolum > :nth-child(4) { animation-delay: 240ms; }
+    .anim .rol-kart { animation: kYuksel 600ms cubic-bezier(.22, 1, .36, 1) both; }
+    .anim .rol-kart:nth-child(1) { animation-delay: 320ms; } .anim .rol-kart:nth-child(2) { animation-delay: 400ms; } .anim .rol-kart:nth-child(3) { animation-delay: 480ms; }
+    .rol-kart { transition: transform 250ms cubic-bezier(.22, 1, .36, 1), box-shadow 250ms ease, border-color 250ms ease; }
+    @media (hover: hover) { .rol-kart:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -10px rgba(0,0,0,.25); border-color: #C4C6C9; } }
+
+    /* Bölümler kaydırınca belirir; içindeki ekran görüntüleri biraz sonra */
+    .anim section.bolum { opacity: 0; transform: translateY(28px); transition: opacity 650ms cubic-bezier(.22, 1, .36, 1), transform 650ms cubic-bezier(.22, 1, .36, 1); }
+    .anim section.bolum.gorundu { opacity: 1; transform: none; }
+    .anim section.bolum figure { opacity: 0; transform: translateY(24px) scale(.97); transition: opacity 700ms cubic-bezier(.22, 1, .36, 1) 180ms, transform 700ms cubic-bezier(.22, 1, .36, 1) 180ms; }
+    .anim section.bolum.gorundu figure { opacity: 1; transform: none; }
+    .anim h2 .no { display: inline-block; transition: transform 600ms cubic-bezier(.34, 1.56, .64, 1) 120ms, opacity 400ms ease 120ms; }
+    .anim section.bolum:not(.gorundu) h2 .no { transform: scale(.4); opacity: 0; }
+
+    /* Numaralı adımlar sırayla */
+    .anim ol.adimlar > li { transition: opacity 500ms ease, transform 500ms cubic-bezier(.22, 1, .36, 1); transition-delay: calc(var(--i, 0) * 80ms + 200ms); }
+    .anim section.bolum:not(.gorundu) ol.adimlar > li { opacity: 0; transform: translateX(-12px); }
+
+    /* İş emri durum akışı: soldan sağa açılır (sıranın anlamını gösterir) */
+    .anim .akis > * { transition: opacity 400ms ease, transform 450ms cubic-bezier(.22, 1, .36, 1); transition-delay: calc(var(--i, 0) * 70ms + 250ms); }
+    .anim section.bolum:not(.gorundu) .akis > * { opacity: 0; transform: translateX(-10px); }
+
+    /* İçindekiler: okunan bölümü gösteren kayan işaret */
+    .icindekiler ol { position: relative; }
+    .icindekiler .isaret { position: absolute; left: 0; right: 0; top: 0; border-radius: 8px; background: var(--vurgu-soluk); z-index: 0; pointer-events: none;
+      opacity: 0; transition: transform 450ms cubic-bezier(.22, 1, .36, 1), opacity 250ms ease; }
+    .icindekiler.isaretli .isaret { opacity: 1; }
+    .icindekiler a { position: relative; z-index: 1; transition: color 200ms ease; }
+    .icindekiler.isaretli a.aktif { background: transparent; }
+
+    /* İçindekilerden gidilen bölüm kısa bir an çerçevelenir */
+    section.bolum { position: relative; }
+    section.bolum::after { content: ''; position: absolute; inset: -3px; border-radius: 21px; border: 2px solid var(--dugme); opacity: 0; pointer-events: none; }
+    section.bolum.hedef::after { animation: kParla 1400ms ease-out; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .okuma { display: none; }
+      .icindekiler .isaret, .rol-kart { transition: none; }
+      section.bolum.hedef::after { animation: none; }
+    }
+    @media print {
+      .okuma { display: none; }
+      .anim section.bolum, .anim section.bolum figure, .anim ol.adimlar > li, .anim .akis > *, .anim h2 .no, .anim .giris-bolum > *, .anim .rol-kart { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }
+    }
   </style>
+  <script>if (!window.matchMedia || !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');</script>
 </head>
 <body>
+  <div class="okuma" aria-hidden="true"></div>
   <header class="ust">
     <a class="marka" href="#basa"><img src="./icons/logo-128.png" alt="" width="32" height="32">Kademe Takip <span>· Kullanım Kılavuzu</span></a>
     <a class="geri" href="./#/ana">Uygulamaya dön</a>
@@ -653,6 +711,76 @@
         });
       }, { rootMargin: '-30% 0px -60% 0px' });
       document.querySelectorAll('section.bolum').forEach(function (s) { gozlem.observe(s); });
+    })();
+  </script>
+
+  <script>
+    // Animasyonlar: bölümler, sıralı öğeler, içindekiler işareti, okuma çubuğu, kaydırma ipucu
+    (function () {
+      var anim = document.documentElement.classList.contains('anim');
+      var bolumler = Array.prototype.slice.call(document.querySelectorAll('section.bolum'));
+      document.querySelectorAll('ol.adimlar, .akis').forEach(function (l) {
+        Array.prototype.forEach.call(l.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 12)); });
+      });
+
+      // Uzun ekranlarda "kaydırılabilir" ipucu: ilk görünüşte hafifçe aşağı kayıp geri döner
+      var ipucu = function (b) {
+        if (!anim) return;
+        b.querySelectorAll('.ekran.uzun').forEach(function (e) {
+          if (e.dataset.ipucu) return; e.dataset.ipucu = '1';
+          setTimeout(function () {
+            if (e.scrollTop !== 0 || e.scrollHeight <= e.clientHeight + 20) return;
+            e.scrollTo({ top: 70, behavior: 'smooth' });
+            setTimeout(function () { if (e.scrollTop <= 80) e.scrollTo({ top: 0, behavior: 'smooth' }); }, 650);
+          }, 1100);
+        });
+      };
+
+      if (anim && 'IntersectionObserver' in window) {
+        var g = new IntersectionObserver(function (gs) {
+          gs.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('gorundu'); ipucu(e.target); g.unobserve(e.target); } });
+        }, { rootMargin: '0px 0px -10% 0px', threshold: 0.04 });
+        bolumler.forEach(function (b) { g.observe(b); });
+      } else {
+        bolumler.forEach(function (b) { b.classList.add('gorundu'); });
+      }
+      // Bağlantıyla doğrudan bir bölüme gelinirse (ör. #stok) o bölüm ve öncekiler hemen görünür
+      var hedefGoster = function () {
+        var h = location.hash && document.getElementById(location.hash.slice(1));
+        if (!h || !h.classList.contains('bolum')) return;
+        bolumler.forEach(function (b) { if (b.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING || b === h) b.classList.add('gorundu'); });
+        h.classList.remove('hedef'); void h.offsetWidth; h.classList.add('hedef');
+      };
+      hedefGoster();
+      addEventListener('hashchange', hedefGoster);
+
+      // İçindekiler: aktif bağlantının altına kayan işaret (yalnızca transform)
+      var toc = document.querySelector('.icindekiler');
+      var ol = toc && toc.querySelector('ol');
+      if (ol) {
+        var isaret = document.createElement('span'); isaret.className = 'isaret'; isaret.setAttribute('aria-hidden', 'true');
+        ol.insertBefore(isaret, ol.firstChild);
+        var tasi = function () {
+          var a = ol.querySelector('a.aktif');
+          if (!a || !a.offsetParent) { toc.classList.remove('isaretli'); return; }
+          isaret.style.height = a.offsetHeight + 'px';
+          isaret.style.transform = 'translateY(' + (a.getBoundingClientRect().top - ol.getBoundingClientRect().top) + 'px)';
+          toc.classList.add('isaretli');
+        };
+        new MutationObserver(tasi).observe(ol, { attributes: true, subtree: true, attributeFilter: ['class'] });
+        addEventListener('resize', tasi);
+        document.getElementById('icindekiler-ac').addEventListener('toggle', tasi);
+      }
+
+      // Okuma ilerleme çubuğu
+      var cubuk = document.querySelector('.okuma');
+      var bekliyor = false;
+      var guncelle = function () {
+        bekliyor = false;
+        var d = document.documentElement, m = d.scrollHeight - innerHeight;
+        cubuk.style.transform = 'scaleX(' + (m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0) + ')';
+      };
+      if (cubuk) { addEventListener('scroll', function () { if (!bekliyor) { bekliyor = true; requestAnimationFrame(guncelle); } }, { passive: true }); guncelle(); }
     })();
   </script>
 </body>
