@@ -622,6 +622,11 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
   .plaka-tr { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* Servis raporu sekmeleri: Bu iş emri | Ay sonu: tüm araçlar (yazdırınca görünmez) */
+.rapor-sekmeler { display: flex; width: fit-content; max-width: 100%; margin: 0 auto 16px; }
+.rapor-sekmeler .secenek { min-width: 150px; }
+@media print { .rapor-sekmeler { display: none !important; } }
+
 /* Aylık araç maliyet raporu: ekranda geniş tablo, kâğıtta yatay A4 */
 .ay-secim { display: inline-flex; align-items: center; gap: 6px; }
 .ay-secim input[type="month"] { width: auto; min-width: 180px; }
@@ -639,7 +644,10 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
 .aylik-tablo tbody tr.sessiz .plaka { opacity: .55; }
 .aylik-tablo tfoot td { font-weight: 700; border-top: 2px solid #1B1D20; border-bottom: 0; padding-top: 8px; }
 .aylik-tur { font-size: 12.5px; color: #6A6E73; margin-top: 2px; }
-.aylik-tablo .arac-satir { flex-wrap: nowrap; }
+.aylik-tablo .arac-satir { gap: 4px 8px; }
+.aylik-tablo .arac-kod { white-space: nowrap; }
+.aylik-tablo th, .aylik-tablo td { padding-left: 8px; padding-right: 8px; }
+.aylik-tablo td:first-child { min-width: 150px; }
 .aylik-not { font-size: 12px; color: #6A6E73; font-weight: 400; }
 .aylik-aciklama { margin-top: 14px; font-size: 13.5px; }
 .aylik-aciklama p { margin: 4px 0; }

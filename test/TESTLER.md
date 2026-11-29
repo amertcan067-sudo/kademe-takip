@@ -138,3 +138,4 @@ ve kapatma. JavaScript hatası çıkmadı. T27 (sürüm güncelleme şeridi) de 
 | T47 | ‹ ile önceki aya geç | Rapor o ayınkiyle yenilenir; kaydı olmayan ayda tüm araçlar 0 | ☐ |
 | T48 | **Yazdır / PDF olarak kaydet** | Yatay A4, tek sayfa | ☐ |
 | T49 | K ile aynı işlemi API'den dene (`aylikMaliyet`) | YETKI_YOK; K'nin menüsünde rapor yok | ☐ |
+| T50 | O ile bir iş emri → **Servis raporu** → **Ay sonu: tüm araçlar** sekmesi → yazdır | İş emrinin ayının özeti açılır; yazdırınca yalnızca o (yatay A4); **Bu iş emri** sekmesine dönünce servis raporu yerinde. K'de sekme yok | ☐ |

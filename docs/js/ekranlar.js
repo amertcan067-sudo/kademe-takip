@@ -1281,19 +1281,48 @@
   // Bir iş emrinin yazdırılabilir servis fişi: araç, iş, şoför, yapılan işlem, tamiri yapan, parçalar,
   // dış servis ve (yalnızca Ofis/Yönetici) maliyet. "Yazdır" tarayıcının yazdırma penceresini açar (PDF de oradan).
   async function servisRaporu(kap, no) {
-    const cubuk = h('div', { class: 'rapor-cubuk' },
-      h('a', { class: 'geri', href: '#/isemri/' + encodeURIComponent(no) }, S('sol', 18), 'İş emrine dön'));
-    kap.appendChild(cubuk);
-    const d = await yukle(kap, () => API().cagir('isEmriDetay', { isEmriNo: no }));
+    const geriBaglanti = () => h('a', { class: 'geri', href: '#/isemri/' + encodeURIComponent(no) }, S('sol', 18), 'İş emrine dön');
+    const isEmriBolumu = h('div', { class: 'rapor-bolum', id: 'rapor-isemri', role: 'tabpanel' });
+    kap.appendChild(isEmriBolumu);
+    const cubuk = h('div', { class: 'rapor-cubuk' }, geriBaglanti());
+    isEmriBolumu.appendChild(cubuk);
+    const d = await yukle(isEmriBolumu, () => API().cagir('isEmriDetay', { isEmriNo: no }));
     if (!d || !kap.isConnected) return;
     const ie = d.isEmri;
     const oy = ofisMi();
+
+    // Ofis/Yönetici: aynı ekranda ikinci sekme olarak ay sonu, tüm araçların maliyet özeti
+    if (oy) {
+      const ayBolumu = h('div', { class: 'rapor-bolum', id: 'rapor-aylik', role: 'tabpanel', hidden: true });
+      let ay = String(ie.acilisTarihi || '').slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ay) || ay > buAyMetni()) ay = buAyMetni();
+      let yuklendi = false;
+      const ayCiz = async (yeniAy) => {
+        ay = yeniAy;
+        ayBolumu.replaceChildren();
+        await aylikRaporIcerik(ayBolumu, ay, ayCiz, geriBaglanti());
+      };
+      const sekme = (metin, bolum) => h('button', { type: 'button', class: 'secenek', role: 'tab', 'aria-controls': bolum.id }, metin);
+      const s1 = sekme('Bu iş emri', isEmriBolumu);
+      const s2 = sekme('Ay sonu: tüm araçlar', ayBolumu);
+      const sec = (hangi) => {
+        const ikinci = hangi === 2;
+        s1.setAttribute('aria-pressed', String(!ikinci)); s1.setAttribute('aria-selected', String(!ikinci));
+        s2.setAttribute('aria-pressed', String(ikinci)); s2.setAttribute('aria-selected', String(ikinci));
+        isEmriBolumu.hidden = ikinci;
+        ayBolumu.hidden = !ikinci;
+        if (ikinci && !yuklendi) { yuklendi = true; ayCiz(ay); }
+      };
+      s1.addEventListener('click', () => sec(1));
+      s2.addEventListener('click', () => sec(2));
+      kap.insertBefore(h('div', { class: 'secenekler rapor-sekmeler', role: 'tablist', 'aria-label': 'Rapor türü' }, s1, s2), isEmriBolumu);
+      kap.appendChild(ayBolumu);
+      sec(1);
+    }
     const bos = (v) => (v === null || v === undefined || String(v).trim() === '' ? '—' : v);
     const satir = (etiket, deger) => [h('dt', null, etiket), h('dd', null, deger === null || deger === undefined || deger === '' ? '—' : deger)];
 
-    cubuk.appendChild(h('div', { class: 'dugmeler', style: 'margin:0' },
-      oy ? h('a', { class: 'btn', href: '#/rapor-aylik/' + String(ie.acilisTarihi || '').slice(0, 7) }, 'Aylık maliyet raporu') : null,
-      h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => window.print() }, S('belge', 20), 'Yazdır / PDF olarak kaydet')));
+    cubuk.appendChild(h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => window.print() }, S('belge', 20), 'Yazdır / PDF olarak kaydet'));
 
     // Tamiri yapan: işçilik girenler, kişi başına toplam saat (ve tutar)
     const kisiler = {};
@@ -1387,7 +1416,7 @@
       h('footer', { class: 'rapor-alt' },
         'Kademe Takip · Rapor tarihi: ' + B.tarihSaat(isoGun(simdi) + 'T' + String(simdi.getHours()).padStart(2, '0') + ':' + String(simdi.getMinutes()).padStart(2, '0')) +
         (kullanici ? ' · Hazırlayan: ' + kullanici : '')));
-    kap.appendChild(belge);
+    isEmriBolumu.appendChild(belge);
   }
 
   /* ---------------- Aylık araç maliyet raporu (proje sahibinin isteğiyle eklendi) ---------------- */
@@ -1401,15 +1430,28 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   }
 
+  function buAyMetni() {
+    const b = new Date();
+    return b.getFullYear() + '-' + String(b.getMonth() + 1).padStart(2, '0');
+  }
+
+  /** Kendi sayfası (#/rapor-aylik/<ay>): ay değişince adres değişir. */
   async function aylikRapor(kap, ayParam) {
-    const bugun = new Date();
-    const buAy = bugun.getFullYear() + '-' + String(bugun.getMonth() + 1).padStart(2, '0');
-    const ay = /^\d{4}-\d{2}$/.test(ayParam || '') ? ayParam : buAy;
-    const git = (hedef) => { location.hash = '#/rapor-aylik/' + hedef; };
+    const ay = /^\d{4}-\d{2}$/.test(ayParam || '') ? ayParam : buAyMetni();
+    await aylikRaporIcerik(kap, ay, (hedef) => { location.hash = '#/rapor-aylik/' + hedef; },
+      h('a', { class: 'geri', href: '#/ana' }, S('sol', 18), 'Ana menü'));
+  }
+
+  /**
+   * Aylık özetin kendisi: ay seçimi + yazdır çubuğu ve rapor. Servis raporunun "Ay sonu" sekmesi de bunu kullanır.
+   * git(yeniAy): ay değişince ne yapılacağı. geri: çubuğun solundaki bağlantı.
+   */
+  async function aylikRaporIcerik(kap, ay, git, geri) {
+    const buAy = buAyMetni();
 
     const ayKutusu = h('input', { type: 'month', value: ay, max: buAy, 'aria-label': 'Ay', onchange: (e) => { if (e.target.value) git(e.target.value); } });
     kap.appendChild(h('div', { class: 'rapor-cubuk' },
-      h('a', { class: 'geri', href: '#/ana' }, S('sol', 18), 'Ana menü'),
+      geri,
       h('div', { class: 'ay-secim', role: 'group', 'aria-label': 'Ay seçimi' },
         h('button', { type: 'button', class: 'btn btn-kucuk', 'aria-label': 'Önceki ay', onclick: () => git(ayKaydir(ay, -1)) }, S('sol', 18)),
         ayKutusu,
