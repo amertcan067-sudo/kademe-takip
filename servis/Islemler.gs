@@ -18,7 +18,7 @@ var ETIKET = {
   birimFiyat: 'Birim fiyat', firmaId: 'Firma', faturaNo: 'Fatura no', isEmriNo: 'İş emri',
   yapilanIs: 'Yapılan iş', kayitId: 'Kayıt', donusTarihi: 'Dönüş tarihi',
   faturaTarihi: 'Fatura tarihi', kdvHaricTutar: 'KDV hariç tutar', kdvOrani: 'KDV oranı',
-  fotograflar: 'Fotoğraf', dosya: 'Dosya'
+  fotograflar: 'Fotoğraf', dosya: 'Dosya', soforAdi: 'Araç şoförü', yapilanIslem: 'Yapılan işlem'
 };
 
 /* ================================================================== */
@@ -428,6 +428,7 @@ function isEmriAc(veri, kullanici) {
   var oncelik = metin_(veri, 'oncelik', true);
   listede_(oncelik, ['Normal', 'Acil'], 'oncelik');
   var sikayet = metin_(veri, 'sikayet', true);
+  var soforAdi = metin_(veri, 'soforAdi', false); // servis raporu için (proje sahibinin isteği)
 
   // K17: en çok 3 fotoğraf; tür ve boyut kontrolü. Önce hepsi doğrulanır, sonra yazılır.
   var fotolar = Array.isArray(veri.fotograflar) ? veri.fotograflar : [];
@@ -453,6 +454,10 @@ function isEmriAc(veri, kullanici) {
     Durum: 'Acik',
     AcanKullanici: kullanici.kullaniciAdi
   };
+  if (soforAdi) {
+    ekSutunlariHazirla_('IsEmirleri');
+    kayit.SoforAdi = soforAdi;
+  }
   ekle_('IsEmirleri', kayit);
 
   ekle_('ArizaBildirimleri', {
@@ -516,6 +521,9 @@ function isEmriDetay(veri, kullanici) {
   var toplamSutunlari = ['ParcaToplam', 'IscilikToplam', 'DisServisToplam', 'GenelToplam'];
 
   var isEmri = disari_('IsEmirleri', ie, oy ? [] : toplamSutunlari);
+  // Servis raporu alanları her zaman döner (sütun henüz yoksa boş); ekran bundan sunucunun yeni olduğunu anlar.
+  if (isEmri.soforAdi === undefined) isEmri.soforAdi = '';
+  if (isEmri.yapilanIslem === undefined) isEmri.yapilanIslem = '';
   var arac = bul_('Araclar', 'AracID', String(ie.AracID));
   if (arac) {
     isEmri.plaka = String(arac.Plaka);
@@ -588,6 +596,11 @@ function isEmriGuncelle(veri, kullanici) {
   if (Object.prototype.hasOwnProperty.call(veri, 'teshis')) {
     d.Teshis = metin_(veri, 'teshis', false);
   }
+  // Servis raporu alanları (proje sahibinin isteği)
+  var yeniAlan = false;
+  if (Object.prototype.hasOwnProperty.call(veri, 'soforAdi')) { d.SoforAdi = metin_(veri, 'soforAdi', false); yeniAlan = true; }
+  if (Object.prototype.hasOwnProperty.call(veri, 'yapilanIslem')) { d.YapilanIslem = metin_(veri, 'yapilanIslem', false); yeniAlan = true; }
+  if (yeniAlan) ekSutunlariHazirla_('IsEmirleri');
 
   var hedef = dolu_(veri, 'durum') ? String(veri.durum).trim() : '';
   if (!hedef && d.Teshis && mevcut === 'Acik') hedef = 'Teshiste'; // teşhis yazılınca Acik → Teshiste
@@ -597,6 +610,11 @@ function isEmriGuncelle(veri, kullanici) {
     var izinli = IS_EMRI_GECISLERI[mevcut] || [];
     if (izinli.indexOf(hedef) < 0) {
       throw ktHata_('KURAL', 'İş emri bu durumdan istenen duruma geçirilemez.', 'durum');
+    }
+    // Servis raporu: "Tamamlandı" için ne yapıldığı yazılmış olmalı
+    if (hedef === 'Tamamlandi') {
+      var yapilan = d.YapilanIslem !== undefined ? d.YapilanIslem : String(ie.YapilanIslem === undefined ? '' : ie.YapilanIslem).trim();
+      if (!yapilan) throw ktHata_('KURAL', 'Tamamlandı demeden önce "Yapılan işlem" alanını doldurun.', 'yapilanIslem');
     }
     d.Durum = hedef;
   }

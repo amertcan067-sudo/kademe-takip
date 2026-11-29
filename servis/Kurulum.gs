@@ -61,7 +61,14 @@ function kurulum() {
     ss.setSpreadsheetTimeZone(TZ);
   }
 
-  // 2) Sekme ve sütun kontrolü (hiçbir şey silinmez)
+  // 2) Sonradan eklenen sütunlar (servis raporu): yoksa sona eklenir
+  Object.keys(EK_SUTUNLAR).forEach(function (sekme) {
+    if (!ss.getSheetByName(sekme)) return;
+    var eklenen = ekSutunlariHazirla_(sekme);
+    if (eklenen.length) rapor.push('• ' + sekme + ' sekmesine sütun eklendi: ' + eklenen.join(', '));
+  });
+
+  // 3) Sekme ve sütun kontrolü (hiçbir şey silinmez)
   var eksikler = semaKontrol_(ss);
   if (eksikler.length) {
     rapor.push('• EKSİKLER (düzeltilmeden uygulama çalışmaz):');
@@ -72,7 +79,7 @@ function kurulum() {
 
   var parametreSekmesiVar = !!ss.getSheetByName('Parametreler');
   kilitle_(function () {
-    // 3) Drive klasörleri: dosyanın bulunduğu klasörde 'Kademe Takip Dosyaları/...'
+    // 4) Drive klasörleri: dosyanın bulunduğu klasörde 'Kademe Takip Dosyaları/...'
     var dosya = DriveApp.getFileById(ss.getId());
     var ustler = dosya.getParents();
     var ust = ustler.hasNext() ? ustler.next() : DriveApp.getRootFolder();
@@ -81,7 +88,7 @@ function kurulum() {
     KLASORLER.forEach(function (k) { klasorIdleri[k[0]] = altKlasor_(ana, k[1]).getId(); });
     rapor.push('• Drive klasörleri hazır: ' + ana.getName() + ' / Faturalar, Fotograflar, Belgeler, Yedekler');
 
-    // 4) Parametreler: klasör kimlikleri ve eksik varsayılanlar
+    // 5) Parametreler: klasör kimlikleri ve eksik varsayılanlar
     if (parametreSekmesiVar) {
       var mevcut = {};
       oku_('Parametreler', ['Anahtar', 'Deger']).forEach(function (p) {
@@ -107,7 +114,7 @@ function kurulum() {
     }
   });
 
-  // 5) Gece bakımı tetikleyicisi (her gün 03:00; varsa ikinciyi kurmaz)
+  // 6) Gece bakımı tetikleyicisi (her gün 03:00; varsa ikinciyi kurmaz)
   var varMi = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'gunlukBakim'; });
   if (!varMi) {
     ScriptApp.newTrigger('gunlukBakim').timeBased().everyDays(1).atHour(3).inTimezone(TZ).create();

@@ -18,6 +18,7 @@
     [/^\/isemri\/yeni$/, E.isEmriYeni],
     [/^\/isemri\/liste$/, E.isEmriListe],
     [/^\/isemri\/([^/]+)$/, E.isEmriDetay],
+    [/^\/rapor\/([^/]+)$/, E.servisRaporu], // servis raporu (proje sahibinin isteği)
     [/^\/araclar$/, E.araclar],
     [/^\/arac\/yeni$/, E.aracYeni],
     [/^\/arac\/([^/]+)$/, E.aracDetay],

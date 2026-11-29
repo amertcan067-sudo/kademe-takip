@@ -111,3 +111,17 @@ ve kapatma. JavaScript hatası çıkmadı. T27 (sürüm güncelleme şeridi) de 
 | T35 | `Kullanıcılar (PIN hariç).csv` | PIN sütunu yok | ☐ |
 | T36 | K ile aynı işlemi API'den dene (`arsivVerisi`) | YETKI_YOK; K'nin menüsünde "Arşiv indir" görünmez | ☐ |
 | T37 | Google Drive'a bak | Hiçbir dosya silinmemiş/taşınmamış | ☐ |
+
+## Ek E – Proje sahibinin sonradan istediği özellik: Servis raporu
+
+Önce `APPS_SCRIPT_TEK_DOSYA.gs` (sürüm 1.0.4) Apps Script'e yapıştırılıp **Yeni sürüm** olarak dağıtılmış olmalı.
+İlk kayıtta E-Tablo'nun **IsEmirleri** sekmesinin sonuna `SoforAdi` ve `YapilanIslem` sütunları kendiliğinden eklenir.
+
+| # | Adım | Beklenen sonuç | ✓ |
+|---|---|---|---|
+| T38 | K ile **İş Emri Aç** → "Araç şoförü"ne bir ad yaz → aç | İş emri sayfasındaki bilgi kartında "Şoför" görünür; E-Tablo'da **SoforAdi** dolu | ☐ |
+| T39 | "Yapılan işlem" boşken **Tamamlandı** | Alanın altında "Tamamlandı demeden önce yapılan işlemi yazıp Kaydet'e basın"; durum değişmez | ☐ |
+| T40 | "Yapılan işlem"i yaz → **Kaydet** → **Tamamlandı** | Durum Tamamlandı olur | ☐ |
+| T41 | O ile iş emri → **Servis raporu** | Plaka, araç türü, iş türü, şoför, yapılan işlem, tamiri yapan (işçilik girenler), parçalar, dış servis ve **maliyet** görünür | ☐ |
+| T42 | **Yazdır / PDF olarak kaydet** → Hedef: "PDF olarak kaydet" | Tek A4 sayfa; üst menü ve düğmeler çıktıda yok; altta 3 imza alanı | ☐ |
+| T43 | K ile aynı servis raporu | Aynı rapor; hiçbir tutar (TL) ve maliyet bölümü yok | ☐ |

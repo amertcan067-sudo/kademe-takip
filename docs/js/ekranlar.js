@@ -916,12 +916,15 @@
       f.alan('tur', 'Tür', tur, { zorunlu: true }),
       f.alan('oncelik', 'Öncelik', oncelik, { zorunlu: true }),
       f.alan('sikayet', 'Şikâyet', sikayet, { zorunlu: true }),
+      f.alan('soforAdi', 'Araç şoförü', metinGirisi({ maxlength: 100, autocomplete: 'off', placeholder: 'Ad soyad' }),
+        { aciklama: 'Aracı kullanan şoför. Servis raporunda görünür; sonradan da yazılabilir.' }),
       h('div', { class: 'alan' }, h('span', { class: 'alan-etiket' }, 'Fotoğraf (en çok 3)'), onizleme, h('div', { class: 'dugmeler' }, fotoDugme), dosyaGirisi),
       dugme);
     f.gonderim(dugme, async () => {
       if (isleniyor) { bildir('Fotoğraf hazırlanıyor, lütfen bekleyin.', 'uyari'); return; }
       const sonuc = await API().cagir('isEmriAc', {
         aracId: sec.deger(), tur: f.deger('tur'), oncelik: oncelik.deger(), sikayet: f.deger('sikayet'),
+        soforAdi: f.deger('soforAdi') || undefined,
         fotograflar: fotolar.map((ft) => ({ ad: ft.ad, mime: ft.mime, base64: ft.base64 }))
       }, { istekId: f.istekId });
       bildir(sonuc.isEmriNo + ' numaralı iş emri açıldı.');
@@ -965,6 +968,10 @@
     const kapali = KAPALI.includes(ie.durum);
     const yenile = () => APP().yenidenCiz();
 
+    // Servis raporu (yazdırılabilir / PDF)
+    kap.appendChild(h('div', { class: 'dugmeler', style: 'margin-top:-8px' },
+      h('a', { class: 'btn btn-kucuk', href: '#/rapor/' + encodeURIComponent(no) }, S('belge', 18), 'Servis raporu')));
+
     // Bilgiler
     kap.appendChild(h('div', { class: 'kart' },
       h('div', { class: 'dugmeler', style: 'margin-top:0' }, ie.oncelik === 'Acil' ? rozet('Acil', 'hata') : null, ieDurumRozet(ie.durum)),
@@ -973,6 +980,7 @@
         h('dt', null, 'Tür'), h('dd', null, IE_TUR[ie.tur] || ie.tur),
         h('dt', null, 'Açılış'), h('dd', null, B.tarihSaat(ie.acilisTarihi), ie.acanKullanici ? ' · ' + ie.acanKullanici : ''),
         h('dt', null, 'Şikâyet'), h('dd', null, ie.sikayet),
+        ie.soforAdi ? [h('dt', null, 'Şoför'), h('dd', null, ie.soforAdi)] : null,
         ie.kapanisTarihi ? [h('dt', null, 'Kapanış'), h('dd', null, B.tarihSaat(ie.kapanisTarihi), ie.kapatanKullanici ? ' · ' + ie.kapatanKullanici : '')] : null,
         ie.kapanisKm !== '' && ie.kapanisKm !== undefined ? [h('dt', null, 'Kapanış km'), h('dd', null, B.km(ie.kapanisKm))] : null,
         ie.kapanisSaat !== '' && ie.kapanisSaat !== undefined ? [h('dt', null, 'Kapanış saat'), h('dd', null, B.saat(ie.kapanisSaat))] : null)));
@@ -1000,15 +1008,23 @@
     }
 
     // Teşhis ve durum
-    const bTeshis = bolum(sol, 'kalem', 'Teşhis ve durum');
+    const bTeshis = bolum(sol, 'kalem', 'Teşhis, yapılan işlem ve durum');
     if (!kapali) {
       const f = new Form();
       const teshis = metinKutusu({ value: ie.teshis || '' });
-      const dugme = h('button', { type: 'submit', class: 'btn' }, 'Teşhisi kaydet');
-      f.el.append(f.alan('teshis', 'Teşhis', teshis), dugme);
+      const yapilan = metinKutusu({ value: ie.yapilanIslem || '', placeholder: 'Ör. Hidrolik pompa contası değiştirildi, sızdırmazlık testi yapıldı.' });
+      const sofor = metinGirisi({ value: ie.soforAdi || '', maxlength: 100, placeholder: 'Ad soyad' });
+      const dugme = h('button', { type: 'submit', class: 'btn' }, 'Kaydet');
+      f.el.append(
+        f.alan('teshis', 'Teşhis', teshis, { aciklama: 'Sorun ne?' }),
+        f.alan('yapilanIslem', 'Yapılan işlem', yapilan, { aciklama: 'Ne yapıldı? Servis raporunda görünür; "Tamamlandı" için gerekli.' }),
+        f.alan('soforAdi', 'Araç şoförü', sofor),
+        dugme);
       f.gonderim(dugme, async () => {
-        await API().cagir('isEmriGuncelle', { isEmriNo: no, teshis: f.deger('teshis') }, { istekId: f.istekId });
-        bildir('Teşhis kaydedildi.');
+        await API().cagir('isEmriGuncelle', {
+          isEmriNo: no, teshis: f.deger('teshis'), yapilanIslem: f.deger('yapilanIslem'), soforAdi: f.deger('soforAdi')
+        }, { istekId: f.istekId });
+        bildir('Kaydedildi.');
         yenile();
       });
       bTeshis.appendChild(f.el);
@@ -1019,6 +1035,15 @@
           type: 'button', class: 'btn ' + (g === 'Iptal' ? 'btn-tehlike' : g === 'Tamamlandi' ? 'btn-basari' : ''),
           onclick: async (e) => {
             const b = e.currentTarget;
+            // Servis raporu: "Tamamlandı" için yapılan işlem kaydedilmiş olmalı (sunucu da kontrol eder)
+            // (Alan cevapta yoksa Google tarafı henüz eski sürümdür; o zaman engellenmez.)
+            if (g === 'Tamamlandi' && 'yapilanIslem' in ie && !String(ie.yapilanIslem || '').trim()) {
+              f.temizle();
+              f.hata('yapilanIslem', f.deger('yapilanIslem')
+                ? 'Önce "Kaydet"e basın, sonra "Tamamlandı" deyin.'
+                : 'Tamamlandı demeden önce yapılan işlemi yazıp "Kaydet"e basın.');
+              return;
+            }
             if (g === 'Iptal' && !(await onayIste('İş emri iptal edilecek. Bu işlem geri alınamaz. Emin misiniz?', 'İptal et', 'Vazgeç', true))) return;
             b.disabled = true;
             try {
@@ -1037,7 +1062,9 @@
         bTeshis.appendChild(h('p', { class: 'soluk' }, 'Araç dış serviste. Dönüş kaydedilince iş emri "Onarımda" olur.'));
       }
     } else {
-      bTeshis.appendChild(h('p', null, ie.teshis || h('span', { class: 'soluk' }, 'Teşhis yazılmamış.')));
+      bTeshis.appendChild(h('dl', { class: 'bilgi-listesi' },
+        h('dt', null, 'Teşhis'), h('dd', null, ie.teshis || h('span', { class: 'soluk' }, 'Yazılmamış')),
+        h('dt', null, 'Yapılan işlem'), h('dd', null, ie.yapilanIslem || h('span', { class: 'soluk' }, 'Yazılmamış'))));
     }
 
     // İşçilik
@@ -1248,6 +1275,118 @@
     return f.el;
   }
 
+  /* ---------------- Servis raporu (proje sahibinin isteğiyle eklendi) ---------------- */
+  // Bir iş emrinin yazdırılabilir servis fişi: araç, iş, şoför, yapılan işlem, tamiri yapan, parçalar,
+  // dış servis ve (yalnızca Ofis/Yönetici) maliyet. "Yazdır" tarayıcının yazdırma penceresini açar (PDF de oradan).
+  async function servisRaporu(kap, no) {
+    const cubuk = h('div', { class: 'rapor-cubuk' },
+      h('a', { class: 'geri', href: '#/isemri/' + encodeURIComponent(no) }, S('sol', 18), 'İş emrine dön'));
+    kap.appendChild(cubuk);
+    const d = await yukle(kap, () => API().cagir('isEmriDetay', { isEmriNo: no }));
+    if (!d || !kap.isConnected) return;
+    const ie = d.isEmri;
+    const oy = ofisMi();
+    const bos = (v) => (v === null || v === undefined || String(v).trim() === '' ? '—' : v);
+    const satir = (etiket, deger) => [h('dt', null, etiket), h('dd', null, deger === null || deger === undefined || deger === '' ? '—' : deger)];
+
+    cubuk.appendChild(h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => window.print() },
+      S('belge', 20), 'Yazdır / PDF olarak kaydet'));
+
+    // Tamiri yapan: işçilik girenler, kişi başına toplam saat (ve tutar)
+    const kisiler = {};
+    d.iscilik.forEach((r) => {
+      const k = r.calisan || 'Belirtilmemiş';
+      kisiler[k] = kisiler[k] || { saat: 0, tutar: 0 };
+      kisiler[k].saat += Number(r.saat) || 0;
+      kisiler[k].tutar += Number(r.tutar) || 0;
+    });
+    const tamirciler = Object.keys(kisiler);
+    const kapanis = ie.kapanisTarihi ? B.tarihSaat(ie.kapanisTarihi) : (ie.durum === 'Iptal' ? 'İptal edildi' : 'Açık (' + (IE_DURUM[ie.durum] || ie.durum) + ')');
+    const sayac = [ie.kapanisKm !== '' && ie.kapanisKm !== undefined ? B.km(ie.kapanisKm) : null,
+      ie.kapanisSaat !== '' && ie.kapanisSaat !== undefined ? B.saat(ie.kapanisSaat) : null].filter(Boolean).join(' · ');
+
+    const parcaSutun = [
+      { baslik: 'Parça', deger: (r) => r.parcaKodu + ' · ' + (r.parcaAdi || '') + (r.tur === 'IADE' ? ' (iade)' : '') },
+      { baslik: 'Miktar', deger: (r) => B.sayi(r.miktar) + ' ' + (r.birim || ''), sinif: 'sayi' }
+    ];
+    if (oy) {
+      parcaSutun.push({ baslik: 'Birim maliyet', deger: (r) => B.para(r.birimMaliyet), sinif: 'sayi' });
+      parcaSutun.push({ baslik: 'Tutar', deger: (r) => (r.tur === 'IADE' ? '−' : '') + B.para(r.tutar), sinif: 'sayi' });
+    }
+    const basitTablo = (sutunlar, satirlar) => h('table', { class: 'rapor-tablo' },
+      h('thead', null, h('tr', null, sutunlar.map((s) => h('th', { class: s.sinif || null }, s.baslik)))),
+      h('tbody', null, satirlar.map((r) => h('tr', null, sutunlar.map((s) => h('td', { class: s.sinif || null }, s.deger(r)))))));
+
+    const bolumBasligi = (metin) => h('h2', { class: 'rapor-baslik' }, metin);
+    const simdi = new Date();
+    const kullanici = (veri().kullanici || {}).adSoyad || '';
+
+    const belge = h('article', { class: 'rapor', 'aria-label': 'Servis raporu ' + no },
+      h('header', { class: 'rapor-ust' },
+        h('div', null,
+          h('div', { class: 'rapor-tur' }, 'SERVİS RAPORU'),
+          h('h1', null, ie.isEmriNo)),
+        h('div', { class: 'rapor-ust-sag' },
+          plaka(ie.plaka, true),
+          h('div', { class: 'rapor-arac' }, ie.aracId + (ie.aracTur ? ' · ' + ie.aracTur : '')))),
+
+      h('dl', { class: 'rapor-bilgi' },
+        satir('Araç plakası', ie.plaka),
+        satir('Araç türü', ie.aracTur),
+        satir('İş türü', IE_TUR[ie.tur] || ie.tur),
+        satir('Öncelik', ie.oncelik),
+        satir('Araç şoförü', ie.soforAdi),
+        satir('Tamiri yapan', tamirciler.length ? tamirciler.join(', ') : ''),
+        satir('Açılış', B.tarihSaat(ie.acilisTarihi)),
+        satir('Kapanış', kapanis),
+        sayac ? satir('Kapanış sayacı', sayac) : null),
+
+      bolumBasligi('Şikâyet'),
+      h('p', { class: 'rapor-metin' }, bos(ie.sikayet)),
+      bolumBasligi('Teşhis'),
+      h('p', { class: 'rapor-metin' }, bos(ie.teshis)),
+      bolumBasligi('Yapılan işlem'),
+      h('p', { class: 'rapor-metin rapor-vurgu' }, bos(ie.yapilanIslem)),
+
+      bolumBasligi('Tamiri yapan ve işçilik'),
+      tamirciler.length
+        ? basitTablo([
+          { baslik: 'Ad soyad', deger: (k) => k },
+          { baslik: 'Süre', deger: (k) => B.sayi(kisiler[k].saat) + ' saat', sinif: 'sayi' }
+        ].concat(oy ? [{ baslik: 'Tutar', deger: (k) => B.para(kisiler[k].tutar), sinif: 'sayi' }] : []), tamirciler)
+        : h('p', { class: 'rapor-metin' }, 'İşçilik girilmemiş.'),
+
+      bolumBasligi('Kullanılan parçalar'),
+      d.parcaHareketleri.length ? basitTablo(parcaSutun, d.parcaHareketleri) : h('p', { class: 'rapor-metin' }, 'Parça kullanılmadı.'),
+
+      d.disServis.length ? [
+        bolumBasligi('Dış servis'),
+        basitTablo([
+          { baslik: 'Firma', deger: (r) => r.firmaAdi || r.firmaId },
+          { baslik: 'Yapılan iş', deger: (r) => r.yapilanIs },
+          { baslik: 'Gönderim / dönüş', deger: (r) => B.tarih(r.gonderimTarihi) + ' → ' + (r.donusTarihi ? B.tarih(r.donusTarihi) : 'dışarıda') }
+        ].concat(oy ? [{ baslik: 'KDV hariç', deger: (r) => (r.kdvHaricTutar !== '' && r.kdvHaricTutar !== undefined ? B.para(r.kdvHaricTutar) : 'fatura bekleniyor'), sinif: 'sayi' }] : []), d.disServis)
+      ] : null,
+
+      oy && d.maliyet ? [
+        bolumBasligi('Maliyet' + (ie.durum === 'Kapatildi' ? '' : ' (iş emri açık; şu ana kadar)')),
+        h('table', { class: 'maliyet rapor-maliyet' }, h('tbody', null,
+          h('tr', null, h('td', null, 'Parça'), h('td', { class: 'sayi' }, B.para(d.maliyet.parca))),
+          h('tr', null, h('td', null, 'İşçilik'), h('td', { class: 'sayi' }, B.para(d.maliyet.iscilik))),
+          h('tr', null, h('td', null, 'Dış servis (KDV hariç)'), h('td', { class: 'sayi' }, B.para(d.maliyet.disServis))),
+          h('tr', { class: 'toplam' }, h('td', null, 'Toplam'), h('td', { class: 'sayi' }, B.para(d.maliyet.toplam)))))
+      ] : null,
+
+      h('div', { class: 'rapor-imzalar' },
+        [['Araç şoförü', ie.soforAdi], ['Tamiri yapan', tamirciler.join(', ')], ['Onaylayan', '']].map(([etiket, ad]) =>
+          h('div', { class: 'rapor-imza' }, h('div', { class: 'rapor-imza-cizgi' }), h('div', { class: 'rapor-imza-etiket' }, etiket), h('div', { class: 'rapor-imza-ad' }, ad || ' ')))),
+
+      h('footer', { class: 'rapor-alt' },
+        'Kademe Takip · Rapor tarihi: ' + B.tarihSaat(isoGun(simdi) + 'T' + String(simdi.getHours()).padStart(2, '0') + ':' + String(simdi.getMinutes()).padStart(2, '0')) +
+        (kullanici ? ' · Hazırlayan: ' + kullanici : '')));
+    kap.appendChild(belge);
+  }
+
   /* ---------------- Arşiv indir (proje sahibinin isteğiyle eklendi) ---------------- */
   // Seçilen dönemin kayıtlarını (Excel'de açılan CSV), fotoğraflarını ve faturalarını bilgisayara
   // düzenli klasörler hâlinde tek bir ZIP olarak indirir. Google'daki hiçbir şey değişmez/silinmez.
@@ -1387,8 +1526,10 @@
         ie.KapanisTarihi ? satir('Kapanış', trTarih(ie.KapanisTarihi) + (ie.KapatanKullanici ? ' · ' + ie.KapatanKullanici : '')) : null,
         satir('Kapanış km', ie.KapanisKm !== '' ? B.sayi(ie.KapanisKm) : ''),
         satir('Kapanış saat', ie.KapanisSaat !== '' ? B.sayi(ie.KapanisSaat) : ''),
+        satir('Şoför', ie.SoforAdi),
         satir('Şikâyet', ie.Sikayet),
-        satir('Teşhis', ie.Teshis)
+        satir('Teşhis', ie.Teshis),
+        satir('Yapılan işlem', ie.YapilanIslem)
       ].filter(Boolean).forEach((x) => m.push(x));
 
       const isc = iscilik.filter((r) => String(r.IsEmriNo) === ieNo);
@@ -1990,6 +2131,6 @@
   window.KT_UI = { h, bildir, onayIste, rozet, listeAnimasyonu };
   window.KT_EKRAN = {
     giris, ana, sayac, yakit, isEmriYeni, isEmriListe, isEmriDetay,
-    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv
+    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv, servisRaporu
   };
 })();

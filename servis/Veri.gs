@@ -5,7 +5,7 @@
  * Kural: sütunlar her zaman BAŞLIK ADIYLA bulunur; sütun numarası koda yazılmaz.
  */
 
-var SURUM_SERVIS = '1.0.3';
+var SURUM_SERVIS = '1.0.4';
 var TZ = 'Europe/Istanbul';
 
 // Bir çalıştırma boyunca geçerli küçük bellek (her istekte sıfırdan başlar).
@@ -60,6 +60,28 @@ function basliklar_(ad) {
   var s = { sh: sh, harita: harita, sutunSayisi: sonSutun };
   _kt.basliklar[ad] = s;
   return s;
+}
+
+/**
+ * Proje sahibinin isteğiyle sonradan eklenen sütunlar (servis raporu için).
+ * Sekmede yoksa başlık satırının SONUNA eklenir; hiçbir şey silinmez veya kaydırılmaz.
+ * Yazan işlemler (kilit altında) ve kurulum() çağırır; okuyan işlemler sütun yoksa alanı boş geçer.
+ */
+var EK_SUTUNLAR = { IsEmirleri: ['SoforAdi', 'YapilanIslem'] };
+
+function ekSutunlariHazirla_(ad) {
+  var gerekli = EK_SUTUNLAR[ad];
+  if (!gerekli) return [];
+  var b = basliklar_(ad);
+  var eksik = gerekli.filter(function (s) { return !(s in b.harita); });
+  if (!eksik.length) return [];
+  var bas = b.sutunSayisi + 1;
+  var gereken = bas + eksik.length - 1;
+  if (b.sh.getMaxColumns() < gereken) b.sh.insertColumnsAfter(b.sh.getMaxColumns(), gereken - b.sh.getMaxColumns());
+  b.sh.getRange(1, bas, 1, eksik.length).setValues([eksik]);
+  delete _kt.basliklar[ad];
+  delete _kt.tablo[ad];
+  return eksik;
 }
 
 function sutunNo_(ad, sutun) {
