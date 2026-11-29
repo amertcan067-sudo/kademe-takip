@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kademe Takip – Araç filonuzun bakım atölyesi, cebinizde</title>
+  <title>Kademe Takip: araç filonuzun bakım atölyesi, cebinizde</title>
   <meta name="description" content="Hazır beton firmaları ve tüm araç filoları için. Kademe Takip; araçların km ve çalışma saatini, yakıtını, arıza ve bakım işlerini, kullanılan parçayı, dış servis faturasını ve maliyeti tek yerde tutar. Ustalar telefondan girer, ofis maliyeti anında görür.">
   <meta name="theme-color" content="#F2F2F2">
   <meta property="og:type" content="website">
@@ -11,6 +11,7 @@
   <meta property="og:description" content="Km, yakıt, iş emri, parça, dış servis ve maliyet tek yerde. Telefondan girilir, ofisten izlenir. Veriler kendi Google hesabınızda kalır.">
   <meta property="og:image" content="./kilavuz/21-is-emri-ofis.webp">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "İnternet olmayan yerde çalışır mı?", "acceptedAnswer": {"@type": "Answer", "text": "Uygulama telefonda kayıtlı olduğu için zayıf sinyalde de hızlı açılır ve ekranlar görünür. Kayıt yapmak için kısa bir internet bağlantısı gerekir; bağlantı yoksa uygulama bunu açıkça gösterir."}}, {"@type": "Question", "name": "Verilerimizi başkası görebilir mi?", "acceptedAnswer": {"@type": "Answer", "text": "Veriler firmanızın kendi Google hesabındaki tabloda durur. Uygulamaya yalnızca sizin tanımladığınız kullanıcılar girebilir; ustalar fiyat ve maliyet göremez. Dosyalar herkese açık paylaşılmaz."}}, {"@type": "Question", "name": "Mevcut araç listemizi aktarabilir miyiz?", "acceptedAnswer": {"@type": "Answer", "text": "Evet. Araçlar, parçalar ve firmalar tablo hâlinde tutulduğu için mevcut listeleriniz kurulum sırasında aktarılabilir."}}, {"@type": "Question", "name": "Kaç araç ve kaç kullanıcıyla çalışır?", "acceptedAnswer": {"@type": "Answer", "text": "Araç ve kullanıcı sayısına uygulama tarafından konmuş bir sınır yoktur. Her çalışan kendi e-postası ve PIN'iyle girer."}}, {"@type": "Question", "name": "Ustalarımız teknolojiyle arası iyi değil, kullanabilirler mi?", "acceptedAnswer": {"@type": "Answer", "text": "Ekranlar büyük düğmeli ve iş dilindedir. Km girmek aracı seçip sayıyı yazmaktan ibarettir. Uygulamanın içinde her ekranı resimli anlatan bir kullanım kılavuzu vardır."}}, {"@type": "Question", "name": "Bırakmak istersek verilerimiz ne olur?", "acceptedAnswer": {"@type": "Answer", "text": "Hepsi zaten sizin Google hesabınızdadır. Ayrıca Arşiv indir ile istediğiniz dönemi Excel ve klasörler olarak bilgisayarınıza alabilirsiniz."}}, {"@type": "Question", "name": "Telefonuma uygulama mağazasından mı indireceğim?", "acceptedAnswer": {"@type": "Answer", "text": "Hayır. Size gönderilen bağlantıyı açıp ana ekrana eklersiniz; Android'de de iPhone'da da uygulama gibi açılır."}}, {"@type": "Question", "name": "Fiyatı nedir?", "acceptedAnswer": {"@type": "Answer", "text": "Filonuzun büyüklüğüne ve ihtiyacınıza göre teklif hazırlıyoruz. Aşağıdan iletişime geçin; canlı tanıtım ücretsizdir."}}]}</script>
   <link rel="preload" href="./vendor/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
@@ -27,40 +28,56 @@
       --antrasit: #24272B; --antrasit-2: #2F3338; --antrasit-yazi: #D4D6D9;
       --pas: #8F3D1A; --pas-parlak: #C2551C; --pas-acik: #E9A27A; --pas-soluk: #F2EBE7;
       --basari: #2E7D4F;
-      --golge: 0 1px 2px rgba(28,24,20,.06), 0 10px 30px rgba(28,24,20,.08);
+      --golge: 0 1px 2px rgba(40,42,46,.06), 0 10px 30px rgba(40,42,46,.08);
+      --koyu-1: #1F1F1F; --koyu-2: #272727;            /* koyu alanlar: düz, tonsuz */
+      --egri: cubic-bezier(0.22, 1, 0.36, 1);          /* tek hareket eğrisi */
       --kenar: max(20px, calc((100vw - 1160px) / 2));
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; scroll-padding-top: 72px; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-    body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 17px; line-height: 1.6;
+    body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.6;
       color: var(--yazi); background: var(--zemin); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11'; }
     ::selection { background: #E4D3C9; }
     img { display: block; max-width: 100%; height: auto; }
     a { color: inherit; }
     :focus-visible { outline: 2px solid var(--pas-parlak); outline-offset: 3px; border-radius: 4px; }
     .ic { padding-left: var(--kenar); padding-right: var(--kenar); }
+    p { text-wrap: pretty; }
+    h1, h2, h3 { text-wrap: balance; }
+    .atla { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 8px 12px; border-radius: 8px; background: var(--antrasit); color: #fff;
+      font-weight: 600; text-decoration: none; transition: transform 300ms var(--egri); }
+    .atla:focus { transform: translateY(76px); }
 
     /* Üst çubuk */
-    .ust { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; min-height: 64px;
-      background: rgba(236,237,238,.8); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
-      border-bottom: 1px solid rgba(201,198,193,.5); }
+    /* Kenardan ayrık, içeriği kadar geniş, yarı saydam ve bulanık zeminli yüzen menü */
+    .ust-kap { position: sticky; top: 12px; z-index: 20; display: flex; justify-content: center; padding: 0 12px; margin-top: 12px; }
+    .ust { display: flex; align-items: center; gap: 24px; min-height: 56px; width: min(1160px, 100%); padding: 0 8px 0 16px; border-radius: 16px;
+      background: rgba(245,245,245,.72); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
+      border: 1px solid rgba(255,255,255,.7); box-shadow: 0 1px 2px rgba(40,42,46,.06), 0 8px 24px rgba(40,42,46,.08); }
     .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.02em; text-decoration: none; }
     .logo img { width: 30px; height: 30px; border-radius: 8px; }
     .ust nav { display: none; gap: 22px; font-size: 15px; color: var(--yazi-2); }
-    .ust nav a { text-decoration: none; }
+    .ust nav a { text-decoration: none; position: relative; padding: 6px 0; transition: color 300ms var(--egri); }
     .ust nav a:hover { color: var(--yazi); }
+    .ust nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--pas-parlak);
+      transform: scaleX(0); transform-origin: left; transition: transform 500ms var(--egri); }
+    .ust nav a[aria-current="true"] { color: var(--yazi); font-weight: 600; }
+    .ust nav a[aria-current="true"]::after { transform: scaleX(1); }
     @media (min-width: 900px) { .ust nav { display: flex; } }
     .dugme { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px;
       border-radius: 12px; font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap;
-      transition: transform 150ms cubic-bezier(.23,1,.32,1); }
+      transition: transform 200ms var(--egri), background-color 300ms var(--egri); }
     .dugme.ana { background: var(--antrasit); color: #fff; box-shadow: 0 4px 0 #0F1113, 0 8px 18px -6px rgba(0,0,0,.35); }
     .dugme.ana:active { transform: translateY(4px); box-shadow: 0 0 0 #0F1113; }
     .dugme.ikinci { background: transparent; color: var(--yazi); border: 1px solid #BDBAB5; }
     .dugme.pas { background: var(--pas-parlak); color: #fff; box-shadow: 0 4px 0 #8A3510; }
     .dugme.pas:active { transform: translateY(4px); box-shadow: 0 0 0 #8A3510; }
     @media (hover: hover) { .dugme.ana:hover, .dugme.pas:hover { transform: translateY(-1px); } .dugme.ikinci:hover { background: rgba(255,255,255,.6); } }
-    .ust .dugme { margin-left: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
+    .ust .dugme { margin-left: auto; min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+    .metin-baglanti { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--yazi); }
+    .metin-baglanti span { transition: transform 300ms var(--egri); }
+    @media (hover: hover) { .metin-baglanti:hover span { transform: translateX(4px); } }
 
     /* Açılış */
     .acilis { display: grid; gap: 40px; align-items: center; padding-top: 56px; padding-bottom: 72px; }
@@ -69,7 +86,12 @@
     .acilis h1 em { font-style: normal; color: var(--pas); }
     .acilis .alt { font-size: clamp(18px, 2vw, 21px); color: var(--yazi-2); max-width: 34em; margin: 0 0 30px; }
     .acilis .eylemler { display: flex; gap: 12px; flex-wrap: wrap; }
-    .acilis .not { margin-top: 18px; font-size: 14.5px; color: var(--soluk); }
+    .acilis .eylemler { align-items: center; gap: 24px; }
+    .acilis .guvence { margin: 16px 0 0; font-size: 14px; color: var(--soluk); }
+    .kanit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 32px 0 0; padding: 16px 0 0; border-top: 1px solid var(--cizgi); list-style: none; }
+    @media (min-width: 600px) { .kanit { grid-template-columns: repeat(4, auto); justify-content: start; } }
+    .kanit li { font-size: 14px; color: var(--yazi-2); }
+    .kanit strong { display: block; font-size: 20px; color: var(--yazi); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
     .sahne { position: relative; min-height: 380px; }
     .sahne .masa { border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.06); background: #fff; }
     .sahne .tel { position: absolute; width: 38%; max-width: 230px; right: -2%; bottom: -12%; border: 7px solid #15171A; border-radius: 30px;
@@ -78,7 +100,7 @@
     @media (max-width: 599px) { .sahne .tel { right: 0; bottom: -18%; width: 42%; } .acilis { padding-bottom: 96px; } }
 
     /* Tanıdık geldi mi */
-    .sorun { background: var(--antrasit); color: #fff; padding-top: 80px; padding-bottom: 84px; }
+    .sorun { background: var(--koyu-1); color: #fff; padding-top: 80px; padding-bottom: 96px; }
     .sorun h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.035em; margin: 0 0 40px; max-width: 18em; }
     .sorun h2 span { color: var(--pas-acik); }
     .sorun-liste { display: grid; gap: 0; border-top: 1px solid rgba(255,255,255,.14); }
@@ -86,6 +108,14 @@
     .sorun-liste div { padding: 22px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
     .sorun-liste strong { display: block; font-size: 19px; margin-bottom: 4px; letter-spacing: -.01em; }
     .sorun-liste p { margin: 0; color: var(--antrasit-yazi); font-size: 16px; }
+
+    /* Büyük slogan: kelimeler kaydırdıkça tek tek koyulaşır */
+    .slogan { padding-top: 128px; padding-bottom: 96px; }
+    .slogan h2 { margin: 0; max-width: 18em; font-size: clamp(36px, 5.2vw, 60px); line-height: 1.08; letter-spacing: -.035em; font-weight: 600; text-wrap: balance; }
+    .slogan .k { color: rgba(31,33,36,.28); transition: color 500ms var(--egri); }
+    .slogan .k.yandi { color: var(--yazi); }
+    .slogan .k.vurgu.yandi { color: var(--pas); }
+    @media (prefers-reduced-motion: reduce) { .slogan .k { color: var(--yazi); transition: none; } .slogan .k.vurgu { color: var(--pas); } }
 
     /* Akış: bir iş emrinin hikâyesi */
     .bolum { padding-top: 96px; padding-bottom: 40px; }
@@ -103,10 +133,13 @@
     .tel-kucuk img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
     /* Üç masa: saha, ofis, yönetim */
-    .masalar { display: grid; gap: 18px; margin-top: 10px; }
-    @media (min-width: 900px) { .masalar { grid-template-columns: 1.15fr 1fr 1fr; } }
-    .masa-kart { background: var(--kart); border-radius: 18px; padding: 28px; box-shadow: var(--golge); }
-    .masa-kart.koyu { background: var(--antrasit-2); color: #fff; }
+    .masalar { display: grid; gap: 16px; margin-top: 8px; }
+    @media (min-width: 900px) { .masalar { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .masa-kart.koyu { grid-row: span 2; padding: 40px; } }
+    .masa-kart { background: var(--kart); border-radius: 16px; padding: 24px 32px; }
+    .masa-kart.koyu { background: var(--koyu-2); color: #fff; display: flex; flex-direction: column; }
+    .masa-kart.koyu h3 { font-size: 30px; }
+    .masa-kart.koyu ul { font-size: 18px; }
+    .masa-kart.koyu .alt-not { margin-top: auto; padding-top: 24px; font-size: 16px; color: var(--antrasit-yazi); }
     .masa-kart.koyu p, .masa-kart.koyu li { color: var(--antrasit-yazi); }
     .masa-kart h3 { font-size: 22px; letter-spacing: -.02em; margin: 0 0 6px; }
     .masa-kart .kim { font-size: 14.5px; font-weight: 600; color: var(--pas); margin: 0 0 14px; }
@@ -123,7 +156,7 @@
     .vitrin .ekran.kirp { aspect-ratio: 1280 / 820; }
     .vitrin .ekran.kirp img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
     .rozet-satir { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .rozet { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--pas-soluk); color: var(--pas); }
+    .rozet { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 14px; font-weight: 600; background: var(--pas-soluk); color: var(--pas); }
 
     /* Güven / teknik */
     .guven { background: var(--kart); margin-top: 64px; padding-top: 84px; padding-bottom: 84px; }
@@ -149,24 +182,21 @@
 
     /* Kimler için */
     .sektorler { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
-    .sektorler li { padding: 10px 18px; border-radius: 999px; background: var(--kart); box-shadow: var(--golge); font-weight: 600; font-size: 16px; }
+    .sektorler li { padding: 12px 16px; border-radius: 10px; background: var(--kart); font-weight: 600; font-size: 16px; }
+    .sektorler li:first-child { background: var(--koyu-2); color: #fff; }
 
     /* SSS */
-    .sss { max-width: 860px; }
-    .sss details { border-top: 1px solid var(--cizgi); }
-    .sss details:last-child { border-bottom: 1px solid var(--cizgi); }
-    .sss summary { cursor: pointer; list-style: none; padding: 20px 36px 20px 0; font-weight: 600; font-size: 18px; position: relative; }
-    .sss summary::-webkit-details-marker { display: none; }
-    .sss summary::after { content: '+'; position: absolute; right: 4px; top: 14px; font-size: 26px; font-weight: 400; color: var(--pas);
-      transition: transform 200ms cubic-bezier(.23,1,.32,1); }
-    .sss details[open] summary::after { transform: rotate(45deg); }
-    .sss details p { margin: 0 0 20px; color: var(--yazi-2); max-width: 44em; }
+    .sss-liste { display: grid; gap: 0 64px; margin: 0; }
+    @media (min-width: 860px) { .sss-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .sss-liste > div { padding: 24px 0; border-top: 1px solid var(--cizgi); }
+    .sss-liste dt { font-weight: 600; font-size: 18px; margin: 0 0 8px; letter-spacing: -.01em; }
+    .sss-liste dd { margin: 0; color: var(--yazi-2); font-size: 16px; }
 
     /* İletişim */
-    .iletisim { margin: 96px var(--kenar) 0; border-radius: 26px; background: var(--antrasit); color: #fff; padding: 56px clamp(24px, 5vw, 64px);
-      display: grid; gap: 32px; align-items: center; position: relative; overflow: hidden; }
-    .iletisim::after { content: ''; position: absolute; right: -120px; top: -120px; width: 380px; height: 380px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(194,85,28,.35), transparent 65%); pointer-events: none; }
+    .iletisim { margin: 96px var(--kenar) 0; border-radius: 24px; background: var(--koyu-1); color: #fff; padding: 64px clamp(24px, 5vw, 64px);
+      display: grid; gap: 40px; align-items: center; }
+    .iletisim .guvence-liste { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
+    .iletisim .guvence-liste li { padding: 6px 10px; border-radius: 8px; background: var(--koyu-2); color: var(--antrasit-yazi); font-size: 14px; }
     @media (min-width: 900px) { .iletisim { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
     .iletisim h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.08; letter-spacing: -.035em; margin: 0 0 12px; }
     .iletisim p { color: var(--antrasit-yazi); margin: 0; max-width: 32em; }
@@ -179,15 +209,17 @@
     footer a { color: var(--yazi-2); }
 
     /* Belirme: kaydırınca bir kez, yalnızca transform + opacity */
-    .belir { opacity: 0; transform: translateY(18px); transition: opacity 500ms cubic-bezier(.23,1,.32,1), transform 600ms cubic-bezier(.23,1,.32,1); }
+    .belir { opacity: 0; transform: translateY(32px); transition: opacity 700ms var(--egri), transform 700ms var(--egri); }
     .belir.gorundu { opacity: 1; transform: none; }
-    @media (prefers-reduced-motion: reduce) { .belir { opacity: 1; transform: none; transition: none; } .dugme { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .belir { transform: none; transition: opacity 300ms linear; } .dugme, .atla, .ust nav a::after, .metin-baglanti span { transition: none; } }
     .js-yok .belir { opacity: 1; transform: none; }
   </style>
 </head>
 <body class="js-yok">
-  <header class="ust ic">
-    <a class="logo" href="#ust"><img src="./icons/icon-192.png" alt="" width="30" height="30">Kademe Takip</a>
+  <a class="atla" href="#ust">İçeriğe geç</a>
+  <div class="ust-kap">
+  <header class="ust">
+    <a class="logo" href="#ust" aria-label="Kademe Takip, sayfa başı"><img src="./icons/icon-192.png" alt="" width="30" height="30">Kademe Takip</a>
     <nav aria-label="Sayfa içi">
       <a href="#nasil">Nasıl çalışır</a>
       <a href="#beton">Hazır beton</a>
@@ -197,8 +229,9 @@
     </nav>
     <a class="dugme ana" href="#iletisim">Teklif isteyin</a>
   </header>
+  </div>
 
-  <main id="ust">
+  <main id="ust" tabindex="-1">
     <!-- Açılış -->
     <section class="acilis ic">
       <div>
@@ -206,9 +239,15 @@
         <p class="alt">Kademe Takip; filonuzdaki her aracın km'sini, yakıtını, arızasını, takılan parçayı ve dış servis faturasını tek yerde tutar. Usta telefondan girer, ofis maliyeti o anda görür.</p>
         <div class="eylemler">
           <a class="dugme pas" href="#iletisim">Teklif isteyin</a>
-          <a class="dugme ikinci" href="#nasil">Nasıl çalıştığını görün</a>
+          <a class="metin-baglanti" href="#nasil">Nasıl çalıştığını görün <span aria-hidden="true">→</span></a>
         </div>
-        <p class="not">Hazır beton firmaları ve kendi atölyesi olan tüm filolar için · Telefona ve bilgisayara kurulur · Verileriniz kendi Google hesabınızda kalır</p>
+        <p class="guvence">Ücretsiz canlı tanıtım · Bırakırsanız bütün kayıtlarınız Excel olarak sizde kalır</p>
+        <ul class="kanit" aria-label="Kısaca">
+          <li><strong>Sınırsız</strong>kullanıcı</li>
+          <li><strong>3 rol</strong>usta, ofis, yönetici</li>
+          <li><strong>1 A4</strong>servis raporu</li>
+          <li><strong>Sizin</strong>Google hesabınızda</li>
+        </ul>
       </div>
       <div class="sahne belir" aria-label="Uygulamanın bilgisayar ve telefon görünümü">
         <div class="masa"><img src="./kilavuz/20-ana-menu-ofis.webp" width="1280" height="860" alt="Bilgisayarda Kademe Takip ana menüsü: açık iş emri, dış serviste ve kritik stok özetleri" fetchpriority="high"></div>
@@ -225,6 +264,11 @@
         <div class="belir"><strong>“Sanayiye gideli kaç gün oldu, faturası geldi mi?”</strong><p>Dışarıdaki araçlar ve bekleyen faturalar takip edilmez; ödeme ve tamir süresi gözden kaçar.</p></div>
         <div class="belir"><strong>“Filtre bitmiş, kimse fark etmemiş.”</strong><p>Stok, parça lazım olduğunda öğrenilir. Araç parça beklerken yatar.</p></div>
       </div>
+    </section>
+
+    <!-- Büyük slogan -->
+    <section class="slogan ic" aria-label="Kademe Takip'in özü">
+      <h2 data-slogan>Defter kaybolur, usta unutur. Kademe Takip'te her iş, her parça ve her lira araçla birlikte kayıtlı kalır.</h2>
     </section>
 
     <!-- Nasıl çalışır -->
@@ -294,6 +338,7 @@
             <li>Aracı sanayiye gönderme, dönüşü kaydetme</li>
             <li>Servis raporu (tutarsız)</li>
           </ul>
+          <p class="alt-not">Büyük düğmeler, iş dili. Usta ilk gün kullanmaya başlar; fiyat ve maliyet ona hiç görünmez.</p>
         </div>
         <div class="masa-kart belir">
           <h3>Ofiste</h3>
@@ -384,14 +429,18 @@
     </section>
 
     <!-- SSS -->
-    <section class="bolum ic sss" id="sss">
+    <section class="bolum ic" id="sss">
       <h2>Sık sorulanlar</h2>
-      <details><summary>İnternet olmayan yerde çalışır mı?</summary><p>Uygulama telefonda kayıtlı olduğu için zayıf sinyalde de hızlı açılır ve ekranlar görünür. Kayıt yapmak için ise kısa bir internet bağlantısı gerekir; bağlantı yoksa uygulama bunu açıkça gösterir.</p></details>
-      <details><summary>Verilerimizi başkası görebilir mi?</summary><p>Veriler firmanızın kendi Google hesabındaki tabloda durur. Uygulamaya yalnızca sizin tanımladığınız kullanıcılar girebilir; ustalar fiyat ve maliyet göremez. Dosyalar herkese açık paylaşılmaz.</p></details>
-      <details><summary>Mevcut araç listemizi aktarabilir miyiz?</summary><p>Evet. Araçlar, parçalar ve firmalar tablo hâlinde tutulduğu için mevcut listeleriniz kurulum sırasında aktarılabilir.</p></details>
-      <details><summary>Kaç araç ve kaç kullanıcıyla çalışır?</summary><p>Araç ve kullanıcı sayısına uygulama tarafından konmuş bir sınır yoktur.</p></details>
-      <details><summary>Bırakmak istersek verilerimiz ne olur?</summary><p>Hepsi zaten sizin Google hesabınızdadır. Ayrıca Arşiv indir ile istediğiniz dönemi Excel ve klasörler olarak bilgisayarınıza alabilirsiniz.</p></details>
-      <details><summary>Fiyatı nedir?</summary><p>Filonuzun büyüklüğüne ve ihtiyacınıza göre teklif hazırlıyoruz. Aşağıdan iletişime geçin.</p></details>
+      <dl class="sss-liste">
+        <div class="belir"><dt>İnternet olmayan yerde çalışır mı?</dt><dd>Uygulama telefonda kayıtlı olduğu için zayıf sinyalde de hızlı açılır ve ekranlar görünür. Kayıt yapmak için kısa bir internet bağlantısı gerekir; bağlantı yoksa uygulama bunu açıkça gösterir.</dd></div>
+        <div class="belir"><dt>Verilerimizi başkası görebilir mi?</dt><dd>Veriler firmanızın kendi Google hesabındaki tabloda durur. Uygulamaya yalnızca sizin tanımladığınız kullanıcılar girebilir; ustalar fiyat ve maliyet göremez. Dosyalar herkese açık paylaşılmaz.</dd></div>
+        <div class="belir"><dt>Mevcut araç listemizi aktarabilir miyiz?</dt><dd>Evet. Araçlar, parçalar ve firmalar tablo hâlinde tutulduğu için mevcut listeleriniz kurulum sırasında aktarılabilir.</dd></div>
+        <div class="belir"><dt>Kaç araç ve kaç kullanıcıyla çalışır?</dt><dd>Araç ve kullanıcı sayısına uygulama tarafından konmuş bir sınır yoktur. Her çalışan kendi e-postası ve PIN'iyle girer.</dd></div>
+        <div class="belir"><dt>Ustalarımız teknolojiyle arası iyi değil, kullanabilirler mi?</dt><dd>Ekranlar büyük düğmeli ve iş dilindedir. Km girmek aracı seçip sayıyı yazmaktan ibarettir. Uygulamanın içinde her ekranı resimli anlatan bir kullanım kılavuzu vardır.</dd></div>
+        <div class="belir"><dt>Bırakmak istersek verilerimiz ne olur?</dt><dd>Hepsi zaten sizin Google hesabınızdadır. Ayrıca Arşiv indir ile istediğiniz dönemi Excel ve klasörler olarak bilgisayarınıza alabilirsiniz.</dd></div>
+        <div class="belir"><dt>Telefonuma uygulama mağazasından mı indireceğim?</dt><dd>Hayır. Size gönderilen bağlantıyı açıp ana ekrana eklersiniz; Android'de de iPhone'da da uygulama gibi açılır.</dd></div>
+        <div class="belir"><dt>Fiyatı nedir?</dt><dd>Filonuzun büyüklüğüne ve ihtiyacınıza göre teklif hazırlıyoruz. Aşağıdan iletişime geçin; canlı tanıtım ücretsizdir.</dd></div>
+      </dl>
     </section>
   </main>
 
@@ -399,7 +448,12 @@
   <section class="iletisim belir" id="iletisim">
     <div>
       <h2>Filonuz için teklif ve canlı tanıtım isteyin</h2>
-      <p>Kendi araçlarınızla, kendi telefonunuzda 15 dakikada nasıl çalıştığını gösterelim.</p>
+      <p>Kendi araçlarınızla, kendi telefonunuzda nasıl çalıştığını gösterelim.</p>
+      <ul class="guvence-liste">
+        <li>Canlı tanıtım ücretsiz</li>
+        <li>Veriler sizin Google hesabınızda</li>
+        <li>Bırakırsanız her şey Excel olarak sizde</li>
+      </ul>
     </div>
     <dl>
       <div><dt>Telefon / WhatsApp</dt><dd class="yer-tutucu">[Telefon numarası]</dd></div>
@@ -423,6 +477,32 @@
         girdiler.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('gorundu'); g.unobserve(e.target); } });
       }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
       ogeler.forEach(function (o) { g.observe(o); });
+
+      // Slogan: her kelime ekranın ortasındaki çizgiyi geçince koyulaşır (bir kez)
+      var az = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.querySelectorAll('[data-slogan]').forEach(function (p) {
+        var vurgular = ['her', 'iş,', 'parça', 'lira'];
+        p.innerHTML = p.textContent.trim().split(/\s+/).map(function (k) {
+          var v = vurgular.indexOf(k.toLocaleLowerCase('tr')) >= 0 ? ' vurgu' : '';
+          return '<span class="k' + v + '">' + k.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>';
+        }).join(' ');
+        var kelimeler = p.querySelectorAll('.k');
+        if (az) { kelimeler.forEach(function (k) { k.classList.add('yandi'); }); return; }
+        var kg = new IntersectionObserver(function (girdiler) {
+          girdiler.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('yandi'); kg.unobserve(e.target); } });
+        }, { rootMargin: '0px 0px -45% 0px' });
+        kelimeler.forEach(function (k) { kg.observe(k); });
+      });
+
+      // Menü: ekranda okunan bölüm işaretlenir
+      var menu = Array.prototype.slice.call(document.querySelectorAll('.ust nav a'));
+      var bg = new IntersectionObserver(function (girdiler) {
+        girdiler.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          menu.forEach(function (a) { if (a.getAttribute('href') === '#' + e.target.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+        });
+      }, { rootMargin: '-40% 0px -55% 0px' });
+      menu.forEach(function (a) { var b = document.querySelector(a.getAttribute('href')); if (b) bg.observe(b); });
     })();
   </script>
 </body>
