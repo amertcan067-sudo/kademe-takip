@@ -69,8 +69,14 @@ self.addEventListener('fetch', (olay) => {
       const kayitli = await c.match(istek, { ignoreSearch: true });
       if (kayitli) return kayitli;
       if (istek.mode === 'navigate') {
-        const sayfa = await c.match('./index.html');
-        if (sayfa) return sayfa;
+        // Önbellekte olmayan sayfa (ör. tanitim.html): önce internetten; olmazsa uygulamayı aç.
+        try {
+          return await fetch(istek);
+        } catch (e) {
+          const sayfa = await c.match('./index.html');
+          if (sayfa) return sayfa;
+          throw e;
+        }
       }
       return fetch(istek);
     })
