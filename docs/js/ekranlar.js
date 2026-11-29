@@ -376,10 +376,10 @@
     }
 
     /**
-     * Gönderim: düğme kilitlenir ve "Kaydediliyor…" yazar; hata alan altında veya kırmızı bildirimle gösterilir.
+     * Gönderim: düğme kilitlenir ve "Kaydediliyor…" (ya da bekleyenMetin) yazar; hata alan altında veya kırmızı bildirimle gösterilir.
      * is(): Promise. Başarıda istekId yenilenir.
      */
-    gonderim(dugme, is) {
+    gonderim(dugme, is, bekleyenMetin) {
       this.el.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (dugme.disabled) return;
@@ -389,7 +389,7 @@
         dugme.classList.remove('kaydedildi');
         dugme.disabled = true;
         dugme.setAttribute('aria-busy', 'true');
-        dugme.textContent = 'Kaydediliyor…';
+        dugme.textContent = bekleyenMetin || 'Kaydediliyor…';
         let basarili = false;
         try {
           await is();
@@ -664,7 +664,7 @@
         pin.value = '';
         throw e;
       }
-    });
+    }, 'Giriş yapılıyor…');
     // Arka plan: köşelerde çapraz şeritler ve soluk büyük K (yalnızca süs; ekran okuyucudan gizli)
     const zemin = h('div', { class: 'giris-zemin', 'aria-hidden': 'true' });
     zemin.innerHTML = kMarkasi('giris-filigran');
