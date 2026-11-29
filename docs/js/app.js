@@ -224,7 +224,12 @@
     };
 
     if (VT_VAR && gezinti && !hareketAzalt() && document.visibilityState === 'visible') {
-      try { document.startViewTransition(uygula); } catch (e) { uygula(); }
+      try {
+        const gecis = document.startViewTransition(uygula);
+        // Arka arkaya iki geçiş olursa tarayıcı öncekini atlar; bu beklenen bir durum, hata sayılmaz.
+        const yut = () => {};
+        gecis.ready.catch(yut); gecis.finished.catch(yut); gecis.updateCallbackDone.catch(yut);
+      } catch (e) { uygula(); }
     } else {
       uygula();
     }

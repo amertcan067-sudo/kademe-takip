@@ -3,7 +3,7 @@
 //
 // ÖNEMLİ: Güncelleme yaptığınızda bu SURUM'u config.js'deki SURUM ile aynı değere getirin.
 // Tarayıcı yeni sürümü ancak bu dosya değiştiğinde fark eder.
-const SURUM = '1.4.0';
+const SURUM = '1.5.0';
 const ONBELLEK = 'kt-' + SURUM;
 
 const KABUK = [
@@ -13,6 +13,7 @@ const KABUK = [
   './config.js',
   './css/app.css',
   './vendor/auto-animate.js',
+  './vendor/tsparticles.confetti.bundle.min.js',
   './vendor/fonts/inter-latin-400-normal.woff2',
   './vendor/fonts/inter-latin-500-normal.woff2',
   './vendor/fonts/inter-latin-600-normal.woff2',

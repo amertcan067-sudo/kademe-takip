@@ -211,6 +211,30 @@
     setTimeout(() => oge.remove(), tur === 'hata' ? 6000 : 3000);
   }
 
+  /**
+   * İş emri kapanınca kısa (≈1 sn) konfeti. tsParticles confetti (MIT, vendor/) yalnızca ilk kullanımda yüklenir;
+   * service worker önbelleğinde olduğu için internet yokken de çalışır. "Hareketi azalt" açıksa hiç çıkmaz.
+   */
+  let konfetiYukleniyor = null;
+  function konfeti() {
+    if (hareketAzalt()) return;
+    if (!konfetiYukleniyor) {
+      konfetiYukleniyor = window.confetti ? Promise.resolve() : new Promise((coz, red) => {
+        const sc = document.createElement('script');
+        sc.src = './vendor/tsparticles.confetti.bundle.min.js';
+        sc.onload = coz;
+        sc.onerror = () => { konfetiYukleniyor = null; red(new Error('konfeti yüklenemedi')); };
+        document.head.appendChild(sc);
+      });
+    }
+    konfetiYukleniyor.then(() => window.confetti({
+      count: 150, spread: 80, startVelocity: 48, ticks: 120, gravity: 1.2, decay: 0.92, scalar: 1.25,
+      position: { x: 50, y: 70 },
+      colors: ['#A8461B', '#D9773A', '#F4B183', '#E0A800', '#2E7D4F'],
+      zIndex: 70, disableForReducedMotion: true
+    })).catch(() => { /* konfeti süs; olmasa da olur */ });
+  }
+
   /** Onay penceresi. Döner: Promise<boolean> */
   function onayIste(mesaj, evetMetni, hayirMetni, tehlikeli) {
     return new Promise((coz) => {
@@ -915,7 +939,7 @@
       onclick: () => { sessionStorage.setItem('kt_ie_kapsam', deger); APP().yenidenCiz(); }
     }, etiket);
     kap.appendChild(h('div', { class: 'sekmeler', role: 'group', 'aria-label': 'Liste kapsamı' }, sekme('acik', 'Açık'), sekme('tumu', 'Tümü')));
-    kap.appendChild(h('div', { class: 'dugmeler' }, h('a', { class: 'btn', href: '#/isemri/yeni' }, S('arti', 20), 'İş emri aç')));
+    kap.appendChild(h('div', { class: 'dugmeler' }, h('a', { class: 'btn btn-birincil', href: '#/isemri/yeni' }, S('arti', 20), 'İş emri aç')));
 
     const liste = await yukle(kap, () => API().cagir('isEmriListe', { kapsam, limit: 100 }));
     if (!liste || !kap.isConnected) return;
@@ -954,6 +978,15 @@
 
     if (kapali) kap.appendChild(h('div', { class: 'uyari-kutu' }, 'Bu iş emri kapalı. Değişiklik yapılamaz.'));
 
+    // Bölümler ayrı kartlarda. Bilgisayarda iki sütun: solda iş, sağda maliyet ve kapatma.
+    const sol = h('div', { class: 'ie-sutun ie-sol' });
+    const sag = h('div', { class: 'ie-sutun ie-sag' });
+    const bolum = (sutun, simge, metin, sinif) => {
+      const b = h('section', { class: 'kart bolum' + (sinif ? ' ' + sinif : ''), 'aria-label': metin }, h('h2', null, S(simge, 20), metin));
+      sutun.appendChild(b);
+      return b;
+    };
+
     // Fotoğraflar
     if (d.fotograflar.length) {
       const kutu = h('div', { class: 'fotolar' });
@@ -962,11 +995,11 @@
         kutu.appendChild(f);
         fotoYukle(f, b);
       });
-      kap.append(h('h2', null, 'Fotoğraflar'), kutu);
+      bolum(sol, 'kamera', 'Fotoğraflar').appendChild(kutu);
     }
 
     // Teşhis ve durum
-    kap.appendChild(h('h2', null, 'Teşhis ve durum'));
+    const bTeshis = bolum(sol, 'kalem', 'Teşhis ve durum');
     if (!kapali) {
       const f = new Form();
       const teshis = metinKutusu({ value: ie.teshis || '' });
@@ -977,7 +1010,7 @@
         bildir('Teşhis kaydedildi.');
         yenile();
       });
-      kap.appendChild(f.el);
+      bTeshis.appendChild(f.el);
 
       const gecisler = (IE_GECIS[ie.durum] || []).filter((g) => g !== 'Iptal' || rol() === 'Yonetici');
       if (gecisler.length) {
@@ -998,16 +1031,16 @@
             }
           }
         }, IE_DURUM[g], S('sag', 18)));
-        kap.appendChild(h('div', { class: 'dugmeler', role: 'group', 'aria-label': 'Durumu değiştir' }, dugmeler));
+        bTeshis.appendChild(h('div', { class: 'dugmeler', role: 'group', 'aria-label': 'Durumu değiştir' }, dugmeler));
       } else if (ie.durum === 'DisServiste') {
-        kap.appendChild(h('p', { class: 'soluk' }, 'Araç dış serviste. Dönüş kaydedilince iş emri "Onarımda" olur.'));
+        bTeshis.appendChild(h('p', { class: 'soluk' }, 'Araç dış serviste. Dönüş kaydedilince iş emri "Onarımda" olur.'));
       }
     } else {
-      kap.appendChild(h('p', null, ie.teshis || h('span', { class: 'soluk' }, 'Teşhis yazılmamış.')));
+      bTeshis.appendChild(h('p', null, ie.teshis || h('span', { class: 'soluk' }, 'Teşhis yazılmamış.')));
     }
 
     // İşçilik
-    kap.appendChild(h('h2', null, 'İşçilik'));
+    const bIscilik = bolum(sol, 'anahtar', 'İşçilik');
     if (d.iscilik.length) {
       const sutunlar = [
         { baslik: 'Tarih', deger: (r) => B.tarih(r.tarih) },
@@ -1015,9 +1048,9 @@
         { baslik: 'Saat', deger: (r) => B.sayi(r.saat), sinif: 'sayi' }
       ];
       if (oy) sutunlar.push({ baslik: 'Tutar', deger: (r) => B.para(r.tutar), sinif: 'sayi' });
-      kap.appendChild(tablo(sutunlar, d.iscilik));
+      bIscilik.appendChild(tablo(sutunlar, d.iscilik));
     } else {
-      kap.appendChild(bosMesaj('İşçilik girilmemiş.'));
+      bIscilik.appendChild(bosMesaj('İşçilik girilmemiş.'));
     }
     if (!kapali) {
       const f = new Form();
@@ -1032,12 +1065,12 @@
         bildir('İşçilik eklendi.');
         yenile();
       });
-      kap.appendChild(f.el);
+      bIscilik.appendChild(f.el);
     }
 
     // Parçalar
     if (oy || d.parcaHareketleri.length) {
-      kap.appendChild(h('h2', null, 'Parçalar'));
+      const bParca = bolum(sol, 'paket', 'Parçalar');
       if (d.parcaHareketleri.length) {
         const sutunlar = [
           { baslik: 'Tarih', deger: (r) => B.tarih(r.tarih) },
@@ -1048,9 +1081,9 @@
           sutunlar.push({ baslik: 'Birim maliyet', deger: (r) => B.para(r.birimMaliyet), sinif: 'sayi' });
           sutunlar.push({ baslik: 'Tutar', deger: (r) => B.para(r.tutar), sinif: 'sayi' });
         }
-        kap.appendChild(tablo(sutunlar, d.parcaHareketleri));
+        bParca.appendChild(tablo(sutunlar, d.parcaHareketleri));
       } else {
-        kap.appendChild(bosMesaj('Parça çıkışı yapılmamış.'));
+        bParca.appendChild(bosMesaj('Parça çıkışı yapılmamış.'));
       }
       if (oy && !kapali) {
         const f = new Form();
@@ -1070,14 +1103,14 @@
           APP().verileriYenile();
           yenile();
         });
-        kap.appendChild(f.el);
+        bParca.appendChild(f.el);
       }
     }
 
     // Dış servis
-    kap.appendChild(h('h2', null, 'Dış servis'));
-    d.disServis.forEach((ds) => kap.appendChild(disServisKarti(ds, ie, oy, kapali, yenile)));
-    if (!d.disServis.length) kap.appendChild(bosMesaj('Dış servis kaydı yok.'));
+    const bDis = bolum(sol, 'kamyon', 'Dış servis');
+    d.disServis.forEach((ds) => bDis.appendChild(disServisKarti(ds, ie, oy, kapali, yenile)));
+    if (!d.disServis.length) bDis.appendChild(bosMesaj('Dış servis kaydı yok.'));
     if (!kapali && DIS_SERVISE_GONDERILEBILIR.includes(ie.durum)) {
       const f = new Form();
       const firma = aramaliSecim(firmaSecenekleri(), null, 'Firma adı yazın…');
@@ -1092,19 +1125,21 @@
         APP().verileriYenile();
         yenile();
       });
-      kap.appendChild(h('details', { class: 'diger' }, h('summary', null, 'Dış servise gönder'), f.el));
+      bDis.appendChild(h('details', { class: 'diger' }, h('summary', null, 'Dış servise gönder'), f.el));
     }
 
-    // Maliyet ve kapatma (Ofis / Yönetici)
+    // Maliyet ve kapatma (Ofis / Yönetici) – sağ sütun
     if (oy && d.maliyet) {
-      kap.appendChild(h('h2', null, 'Maliyet özeti'));
-      kap.appendChild(h('table', { class: 'maliyet' }, h('tbody', null,
+      bolum(sag, 'fatura', 'Maliyet özeti', 'vurgulu').appendChild(h('table', { class: 'maliyet' }, h('tbody', null,
         h('tr', null, h('td', null, 'Parça'), h('td', { class: 'sayi' }, B.para(d.maliyet.parca))),
         h('tr', null, h('td', null, 'İşçilik'), h('td', { class: 'sayi' }, B.para(d.maliyet.iscilik))),
         h('tr', null, h('td', null, 'Dış servis (KDV hariç)'), h('td', { class: 'sayi' }, B.para(d.maliyet.disServis))),
         h('tr', { class: 'toplam' }, h('td', null, 'Toplam'), h('td', { class: 'sayi' }, B.para(d.maliyet.toplam))))));
     }
-    if (oy && !kapali) kap.appendChild(kapatmaFormu(ie, yenile));
+    if (oy && !kapali) bolum(sag, 'tamam', 'İş emrini kapat').appendChild(kapatmaFormu(ie, yenile));
+
+    // Sağ sütunda bir şey yoksa (ör. kademe sorumlusu) tek sütun
+    kap.appendChild(h('div', { class: 'ie-izgara' + (sag.childElementCount ? '' : ' tek') }, sol, sag.childElementCount ? sag : null));
   }
 
   function disServisKarti(ds, ie, oy, kapali, yenile) {
@@ -1205,10 +1240,11 @@
       if (!(await onayIste(ie.isEmriNo + ' kapatılacak ve maliyeti sabitlenecek. Bu işlem geri alınamaz. Devam edilsin mi?', 'Kapat', 'Vazgeç', true))) return;
       const s = await API().cagir('isEmriKapat', v, { istekId: f.istekId });
       bildir('İş emri kapatıldı. Toplam maliyet: ' + B.para(s.maliyet.toplam));
+      konfeti();
       APP().verileriYenile();
       yenile();
     });
-    return h('div', null, h('h2', null, 'İş emrini kapat'), f.el);
+    return f.el;
   }
 
   /* ---------------- Araçlar ---------------- */
@@ -1391,7 +1427,7 @@
   async function stok(kap) {
     baslik(kap, 'Stok');
     kap.appendChild(h('div', { class: 'dugmeler' },
-      h('a', { class: 'btn', href: '#/parca/alis' }, S('paket', 20), 'Parça alışı'),
+      h('a', { class: 'btn btn-birincil', href: '#/parca/alis' }, S('paket', 20), 'Parça alışı'),
       h('a', { class: 'btn', href: '#/parca/yeni' }, S('arti', 20), 'Parça ekle')));
     const arama = h('input', { type: 'search', placeholder: 'Parça kodu veya adı ara…', 'aria-label': 'Parça ara' });
     kap.appendChild(h('div', { class: 'arac-cubugu' }, h('div', { class: 'ara-kutu' }, S('ara', 18), arama)));
