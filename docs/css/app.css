@@ -46,6 +46,11 @@
   --renk-vurgu-soluk: #F2EBE7;                   /* ikon dairesi, seçili satır */
   --renk-vurgu-soluk-koyu: #E4D3C9;              /* ikon dairesi (üzerine gelince) */
   --renk-vurgu-halka: rgba(143, 61, 26, .22);    /* odak halkası */
+  /* Düğmeler: antrasit (vurgu turuncusu ikonlarda, odakta ve menü çizgisinde kalır) */
+  --renk-dugme: #2B2E33;
+  --renk-dugme-koyu: #121417;                    /* birincil düğmenin altındaki 3B kenar */
+  --renk-dugme-yazi: #2B2E33;                    /* ikincil düğme yazısı */
+  --renk-dugme-ton: #EEEFF0;                     /* ikincil düğme: üzerine gelince */
   /* Yazı */
   --renk-yazi: #25272A;                          /* koyu antrasit */
   --renk-yazi-2: #53575C;
@@ -402,25 +407,25 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
   min-height: var(--dokunma); padding: 0 18px;
   font-size: 16px; font-weight: 600; font-family: inherit; line-height: 1.2; letter-spacing: -.005em;
   border-radius: var(--r); border: 1px solid var(--renk-cizgi-koyu);
-  background: var(--renk-kart); color: var(--renk-vurgu-yazi); cursor: pointer; text-decoration: none;
+  background: var(--renk-kart); color: var(--renk-dugme-yazi); cursor: pointer; text-decoration: none;
   position: relative; isolation: isolate; overflow: hidden;
   box-shadow: 0 1px 2px rgba(28, 24, 20, .06);
   transition: transform 120ms var(--ease-out);
 }
 .btn::after { /* üzerine gelince ton katmanı (opacity ile) */
-  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--renk-vurgu-soluk);
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--renk-dugme-ton);
   opacity: 0; transition: opacity var(--sure-kisa) ease; pointer-events: none;
 }
 .btn:disabled { opacity: .6; cursor: default; }
 
 /* Birincil ve anlamlı dolu düğmeler: 3B kenar */
 .btn-birincil, .btn-basari, .btn-tehlike-dolu {
-  --kenar: var(--renk-vurgu-koyu);
+  --kenar: var(--renk-dugme-koyu);
   color: #fff; border-color: transparent;
   box-shadow: 0 4px 0 0 var(--kenar), 0 6px 12px -4px rgba(28, 24, 20, .25);
   margin-bottom: 4px; /* kenar için yer */
 }
-.btn-birincil { background: var(--renk-vurgu); width: 100%; }
+.btn-birincil { background: var(--renk-dugme); width: 100%; }
 .btn-basari { background: var(--renk-basari); --kenar: #1F5A39; }
 .btn-tehlike-dolu { background: var(--renk-kritik); --kenar: #8E1C1C; }
 .btn-birincil::after, .btn-basari::after, .btn-tehlike-dolu::after { background: rgba(255, 255, 255, .12); }
