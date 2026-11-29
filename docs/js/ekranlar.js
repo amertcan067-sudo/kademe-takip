@@ -1458,7 +1458,13 @@
         h('button', { type: 'button', class: 'btn btn-kucuk', 'aria-label': 'Sonraki ay', disabled: ay >= buAy, onclick: () => git(ayKaydir(ay, 1)) }, S('sag', 18))),
       h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => window.print() }, S('belge', 20), 'Yazdır / PDF olarak kaydet')));
 
-    const d = await yukle(kap, () => API().cagir('aylikMaliyet', { ay }));
+    const d = await yukle(kap, () => API().cagir('aylikMaliyet', { ay }).catch((e) => {
+      // Google tarafındaki kod bu raporu henüz bilmiyorsa anlaşılır bir mesaj
+      if (e && e.kod === 'DOGRULAMA' && e.mesaj === 'Geçersiz işlem.') {
+        throw { kod: 'GUNCEL_DEGIL', mesaj: 'Ay sonu özeti için Google tarafındaki kodun güncellenmesi gerekiyor: APPS_SCRIPT_TEK_DOSYA.gs dosyasını Apps Script içine yapıştırıp "Dağıt → Dağıtımları yönet → Yeni sürüm" ile dağıtın.' };
+      }
+      throw e;
+    }));
     if (!d || !kap.isConnected) return;
 
     const para = (n) => (n ? B.para(n) : '—');
