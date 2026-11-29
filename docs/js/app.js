@@ -104,21 +104,72 @@
       ['#/isemri/liste', 'İş Emirleri'], ['#/araclar', 'Araçlar']
     ];
     if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar']);
+    const simge = (ad, b) => (window.KT_SIMGE ? window.KT_SIMGE(ad, b) : null);
+    const menuDugme = h('button', {
+      type: 'button', class: 'btn btn-kucuk btn-hayalet menu-dugme', 'aria-label': 'Menü',
+      'aria-expanded': 'false', 'aria-controls': 'ust-menu', onclick: () => menuAc(!ust.classList.contains('acik'))
+    }, simge('menu', 22));
     ust.replaceChildren(
       h('a', { class: 'marka', href: '#/ana', 'aria-label': 'Kademe Takip – ana menü' },
         h('span', { class: 'marka-ad' }, 'Kademe Takip')),
-      h('nav', { class: 'ust-menu', 'aria-label': 'Menü' },
-        baglantilar.map(([href, metin]) => h('a', { href, 'aria-current': location.hash === href ? 'page' : null }, metin))),
+      h('nav', { class: 'ust-menu', id: 'ust-menu', 'aria-label': 'Menü', onclick: (e) => { if (e.target.closest('a')) menuAc(false); } },
+        h('div', { class: 'menu-panel-kullanici' }, simge('kisi', 18), d.kullanici.adSoyad),
+        baglantilar.map(([href, metin]) => h('a', { href, 'aria-current': location.hash === href ? 'page' : null }, metin)),
+        h('span', { class: 'ust-gosterge ilk', 'aria-hidden': 'true' })),
       h('div', { class: 'ust-sag' },
-        h('span', { class: 'ust-kullanici' }, window.KT_SIMGE ? window.KT_SIMGE('kisi', 18) : null, d.kullanici.adSoyad),
+        h('span', { class: 'ust-kullanici' }, simge('kisi', 18), d.kullanici.adSoyad),
         h('button', { type: 'button', class: 'btn btn-kucuk btn-hayalet', onclick: cikisYap },
-          window.KT_SIMGE ? window.KT_SIMGE('cikis', 18) : null, 'Çıkış')));
+          simge('cikis', 18), 'Çıkış'),
+        menuDugme));
+    ust.classList.remove('acik');
     ust.hidden = false;
+    gostergeGuncelle(true);
   }
+
+  /** Telefonda ☰ menüsünü açar/kapatır. */
+  function menuAc(ac) {
+    const ust = document.getElementById('ust');
+    ust.classList.toggle('acik', !!ac);
+    const d = ust.querySelector('.menu-dugme');
+    if (d) d.setAttribute('aria-expanded', String(!!ac));
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuAc(false); });
+  document.addEventListener('click', (e) => {
+    const ust = document.getElementById('ust');
+    if (ust && ust.classList.contains('acik') && !ust.contains(e.target)) menuAc(false);
+  });
+
+  /**
+   * Aktif sayfanın altındaki turuncu çizgiyi o bağlantının altına taşır.
+   * Yalnızca transform kullanılır: translateX ile yerine kayar, scaleX ile bağlantı genişliğine uzar.
+   */
+  function gostergeGuncelle(aniden) {
+    const menu = document.querySelector('.ust-menu');
+    const cizgi = menu && menu.querySelector('.ust-gosterge');
+    if (!cizgi) return;
+    const aktif = menu.querySelector('a[aria-current="page"]');
+    if (aniden) cizgi.classList.add('ilk');
+    if (aktif && aktif.offsetWidth) {
+      const pay = 12; // bağlantının iç boşluğu kadar içeriden
+      cizgi.style.transform = 'translateX(' + (aktif.offsetLeft + pay) + 'px) scaleX(' + Math.max(1, aktif.offsetWidth - pay * 2) + ')';
+      cizgi.style.opacity = '1';
+    } else {
+      cizgi.style.opacity = '0';
+    }
+    if (aniden) requestAnimationFrame(() => requestAnimationFrame(() => cizgi.classList.remove('ilk')));
+  }
+  window.addEventListener('resize', () => gostergeGuncelle(true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => gostergeGuncelle(true));
 
   /* ---------------- Yönlendirme ---------------- */
 
   let cizimNo = 0;
+  let sonYol = null;
+
+  // View Transitions: destekleyen tarayıcıda sayfa geçişini tarayıcı yumuşatır; desteklemeyende normal çizim.
+  const VT_VAR = typeof document.startViewTransition === 'function';
+  const hareketAzalt = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (VT_VAR) document.documentElement.classList.add('vt');
 
   function ciz() {
     const no = ++cizimNo;
@@ -135,30 +186,47 @@
     if (!rota[3] && !girisli) { location.replace('#/giris'); return; }
     if (rota[3] && girisli) { location.replace('#/ana'); return; }
 
-    const icerik = document.getElementById('icerik');
-    const kap = h('div', { class: 'ekran' }); // giriş animasyonu: css/app.css .ekran
-    icerik.replaceChildren(kap);
+    // Başka sayfaya mı gidildi, yoksa aynı sayfa veriyle mi tazeleniyor?
+    const gezinti = sonYol !== yol;
+    sonYol = yol;
+    menuAc(false);
 
-    // aktif menü bağlantısı
-    document.querySelectorAll('.ust-menu a').forEach((a) => {
-      if (a.getAttribute('href') === location.hash) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
+    const uygula = () => {
+      if (no !== cizimNo) return; // arada yeni bir çizim başladıysa bu eski
+      app.gezinti = gezinti;
+      const icerik = document.getElementById('icerik');
+      const kap = h('div', { class: 'ekran' }); // giriş animasyonu: css/app.css .ekran
+      icerik.replaceChildren(kap);
 
-    if (rota[2] && !rota[2].includes(app.durum.kullanici.rol)) {
-      kap.appendChild(h('div', { class: 'hata-kutu', role: 'alert' }, 'Bu ekran için yetkiniz yok.'));
-      return;
-    }
-    try {
-      const sonuc = rota[1](kap, param);
-      if (sonuc && sonuc.catch) sonuc.catch((e) => console.error(e));
-    } catch (e) {
-      console.error(e);
-      kap.appendChild(h('div', { class: 'hata-kutu', role: 'alert' }, 'Beklenmeyen bir hata oluştu'));
-    }
-    if (no === cizimNo) {
-      window.scrollTo(0, 0);
-      icerik.focus({ preventScroll: true });
+      // aktif menü bağlantısı ve kayan çizgi
+      document.querySelectorAll('.ust-menu a').forEach((a) => {
+        if (a.getAttribute('href') === location.hash) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      gostergeGuncelle(VT_VAR && gezinti); // View Transitions çizgiyi kendisi kaydırır
+
+      if (rota[2] && !rota[2].includes(app.durum.kullanici.rol)) {
+        kap.appendChild(h('div', { class: 'hata-kutu', role: 'alert' }, 'Bu ekran için yetkiniz yok.'));
+        return;
+      }
+      try {
+        const sonuc = rota[1](kap, param);
+        if (sonuc && sonuc.catch) sonuc.catch((e) => console.error(e));
+      } catch (e) {
+        console.error(e);
+        kap.appendChild(h('div', { class: 'hata-kutu', role: 'alert' }, 'Beklenmeyen bir hata oluştu'));
+      }
+      app.gezinti = false;
+      if (gezinti) {
+        window.scrollTo(0, 0);
+        icerik.focus({ preventScroll: true });
+      }
+    };
+
+    if (VT_VAR && gezinti && !hareketAzalt() && document.visibilityState === 'visible') {
+      try { document.startViewTransition(uygula); } catch (e) { uygula(); }
+    } else {
+      uygula();
     }
   }
 

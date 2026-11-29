@@ -3,7 +3,7 @@
 //
 // ÖNEMLİ: Güncelleme yaptığınızda bu SURUM'u config.js'deki SURUM ile aynı değere getirin.
 // Tarayıcı yeni sürümü ancak bu dosya değiştiğinde fark eder.
-const SURUM = '1.3.0';
+const SURUM = '1.4.0';
 const ONBELLEK = 'kt-' + SURUM;
 
 const KABUK = [
@@ -13,12 +13,14 @@ const KABUK = [
   './config.js',
   './css/app.css',
   './vendor/auto-animate.js',
-  './vendor/fonts/ibm-plex-sans-latin-400-normal.woff2',
-  './vendor/fonts/ibm-plex-sans-latin-500-normal.woff2',
-  './vendor/fonts/ibm-plex-sans-latin-600-normal.woff2',
-  './vendor/fonts/ibm-plex-sans-latin-ext-400-normal.woff2',
-  './vendor/fonts/ibm-plex-sans-latin-ext-500-normal.woff2',
-  './vendor/fonts/ibm-plex-sans-latin-ext-600-normal.woff2',
+  './vendor/fonts/inter-latin-400-normal.woff2',
+  './vendor/fonts/inter-latin-500-normal.woff2',
+  './vendor/fonts/inter-latin-600-normal.woff2',
+  './vendor/fonts/inter-latin-700-normal.woff2',
+  './vendor/fonts/inter-latin-ext-400-normal.woff2',
+  './vendor/fonts/inter-latin-ext-500-normal.woff2',
+  './vendor/fonts/inter-latin-ext-600-normal.woff2',
+  './vendor/fonts/inter-latin-ext-700-normal.woff2',
   './js/simgeler.js',
   './js/bicim.js',
   './js/api.js',

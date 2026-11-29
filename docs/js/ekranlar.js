@@ -139,9 +139,15 @@
     return 'Son değer: ' + p.join(' · ') + (a.sayacTarihi ? ' · ' + B.tarih(a.sayacTarihi) : '');
   }
 
-  /** Yükleniyor yazısı; hata olursa kutu ve "Tekrar dene". */
+  /** İskelet yükleme (içeriğin yerini gösteren gri bloklar); hata olursa kutu ve "Tekrar dene". */
+  function iskelet() {
+    const kart = () => h('div', { class: 'iskelet-kart' },
+      h('div', { class: 'iskelet-cizgi kisa' }), h('div', { class: 'iskelet-cizgi' }), h('div', { class: 'iskelet-cizgi orta' }));
+    return h('div', { class: 'yukleniyor iskelet', role: 'status' },
+      h('span', { class: 'gorunmez' }, 'Yükleniyor…'), kart(), kart(), kart());
+  }
   async function yukle(kap, is) {
-    const y = h('p', { class: 'yukleniyor' }, 'Yükleniyor…');
+    const y = iskelet();
     kap.appendChild(y);
     try {
       const sonuc = await is();
@@ -173,8 +179,10 @@
   function listeAnimasyonu(kap, tur) {
     if (!kap || typeof window.autoAnimate !== 'function' || hareketAzalt()) return;
     const bildirim = tur === 'bildirim';
-    const gizli = bildirim ? 'translateY(100%)' : 'translateY(8px)';
     window.autoAnimate(kap, (el, eylem, eski, yeni) => {
+      // Bildirim: geniş ekranda sağ alttan sağa doğru, telefonda alttan kayar
+      const gizli = !bildirim ? 'translateY(8px)'
+        : (window.matchMedia('(min-width: 768px)').matches ? 'translateX(110%)' : 'translateY(100%)');
       if (eylem === 'add') {
         return new KeyframeEffect(el, [{ opacity: 0, transform: gizli }, { opacity: 1, transform: 'none' }],
           { duration: bildirim ? 220 : 200, easing: EASE_OUT });
@@ -318,6 +326,11 @@
         a.hata.hidden = false;
         a.input.setAttribute('aria-invalid', 'true');
         a.input.focus();
+        // Hafifçe sallan (yalnızca transform; "hareketi azalt" açıksa CSS kapatır)
+        a.input.classList.remove('salla');
+        void a.input.offsetWidth;
+        a.input.classList.add('salla');
+        a.input.addEventListener('animationend', () => a.input.classList.remove('salla'), { once: true });
       } else {
         this.genelHata.textContent = mesaj;
         this.genelHata.hidden = false;
@@ -348,19 +361,27 @@
         if (dugme.disabled) return;
         this.temizle();
         if (!this.zorunlulariKontrolEt()) return;
-        const eskiMetin = dugme.textContent;
+        const eskiIcerik = Array.from(dugme.childNodes);
+        dugme.classList.remove('kaydedildi');
         dugme.disabled = true;
         dugme.setAttribute('aria-busy', 'true');
         dugme.textContent = 'Kaydediliyor…';
+        let basarili = false;
         try {
           await is();
           this.istekId = API().yeniId();
+          basarili = true;
         } catch (h) {
           this.hataGoster(h);
         } finally {
           dugme.disabled = false;
           dugme.removeAttribute('aria-busy');
-          dugme.textContent = eskiMetin;
+          dugme.replaceChildren(...eskiIcerik);
+          if (basarili && dugme.isConnected) {
+            // Kısa süre yeşil + tik (düğme yazısı değişmez)
+            dugme.classList.add('kaydedildi');
+            setTimeout(() => dugme.classList.remove('kaydedildi'), 1200);
+          }
         }
       });
     }
@@ -619,42 +640,65 @@
   }
 
   /* ---------------- Ana menü ---------------- */
+
+  // Özet rakamlarının son gösterilen değerleri: veri arka planda tazelenince rakam yeniden 0'dan saymasın.
+  const ozetOnceki = {};
+
+  /** Rakamı eski değerden yeni değere kısa sürede sayarak yazar (count-up). */
+  function sayarakYaz(el, anahtar, hedef) {
+    const bas = ozetOnceki[anahtar] === undefined ? 0 : ozetOnceki[anahtar];
+    ozetOnceki[anahtar] = hedef;
+    if (hareketAzalt() || bas === hedef) { el.textContent = String(hedef); return; }
+    const sure = 550;
+    const t0 = performance.now();
+    el.textContent = String(bas);
+    const adim = (t) => {
+      const p = Math.min(1, Math.max(0, (t - t0) / sure));
+      const e = 1 - Math.pow(1 - p, 3); // yavaşlayarak dur
+      el.textContent = String(Math.round(bas + (hedef - bas) * e));
+      if (p < 1 && el.isConnected) requestAnimationFrame(adim);
+    };
+    requestAnimationFrame(adim);
+  }
+
+  function selamMetni() {
+    const s = new Date().getHours();
+    if (s >= 5 && s < 12) return 'Günaydın';
+    if (s >= 12 && s < 18) return 'İyi günler';
+    return 'İyi akşamlar';
+  }
+
   function ana(kap) {
     const d = veri();
     const oy = ofisMi();
     const araclar = d.araclar || [];
     const parcalar = d.parcalar || [];
+    // Sayfaya gelindiyse öğeler sırayla belirir; aynı sayfa veriyle tazelenince beklemeden gelir.
+    const sirali = !!APP().gezinti && !hareketAzalt();
+    let sira = 0;
+    const siraStil = () => '--i:' + Math.min(sira++, 10);
 
-    // Menü satırı: simge + ad + kısa açıklama (+ sayı) + ok
-    const kutucuk = (href, simge, ad, ek, sayi) => h('a', { class: 'kutucuk', href },
+    // Menü kartı: simge + ad + kısa açıklama (+ sayı) + ok
+    const kutucuk = (href, simge, ad, ek, sayi) => h('a', { class: 'kutucuk sira', style: siraStil(), href },
       h('span', { class: 'kutucuk-simge' }, S(simge, 22)),
       h('span', { class: 'kutucuk-metin' }, h('span', { class: 'kutucuk-ad' }, ad), ek ? h('span', { class: 'kutucuk-ek' }, ek) : null),
       sayi ? h('span', { class: 'kutucuk-sayi', 'aria-label': sayi + ' adet' }, String(sayi)) : null,
       h('span', { class: 'kutucuk-ok' }, S('sag', 20)));
     const grup = (baslikMetni, satirlar, renk) => h('section', { class: 'menu-grup grup-' + (renk || 'mavi'), 'aria-label': baslikMetni },
-      h('h2', null, baslikMetni),
+      h('h2', { class: 'sira', style: siraStil() }, baslikMetni),
       h('nav', { class: 'kutucuklar' }, satirlar));
 
     const tarih = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
     const adSoyad = d.kullanici ? d.kullanici.adSoyad : '';
 
-    // Günün özeti (gerçek veriden)
-    const acik = d.acikIsEmriSayisi || 0;
-    const disarida = araclar.filter((a) => a.durum === 'DisServiste').length;
-    const ozetOge = (href, sayi, etiket, dikkat) => h('a', { class: 'ozet-oge' + (dikkat ? ' dikkat' : ''), href },
-      h('span', { class: 'ozet-sayi' }, String(sayi)), h('span', { class: 'ozet-etiket' }, etiket));
-    const ucuncu = oy
-      ? (() => { const n = parcalar.filter((p) => Number(p.stok) <= Number(p.minStok)).length; return ozetOge('#/stok', n, 'kritik stok', n > 0); })()
-      : ozetOge('#/araclar', araclar.filter((a) => a.durum === 'Kademede').length, 'araç kademede');
-
     const icerik = [];
-    icerik.push(h('div', null,
+    icerik.push(h('div', { class: 'karsilama sira', style: siraStil() },
       h('h1', null, tarih.charAt(0).toLocaleUpperCase('tr') + tarih.slice(1)),
-      adSoyad ? h('p', { class: 'alt-baslik' }, adSoyad) : null));
+      h('span', { class: 'selam' }, selamMetni() + (adSoyad ? ', ' + adSoyad : ''))));
 
     const kurulum = APP().kurulumBilgisi();
     if (kurulum.androidDugmesi) {
-      icerik.push(h('div', { class: 'yukle-satir' },
+      icerik.push(h('div', { class: 'yukle-satir sira', style: siraStil() },
         h('p', null, 'Ana ekrana ekleyip uygulama gibi açın.'),
         h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => APP().uygulamayiYukle() }, S('indir', 18), 'Uygulamayı yükle')));
     }
@@ -666,10 +710,27 @@
       icerik.push(kart);
     }
 
-    icerik.push(h('div', { class: 'ozet', role: 'group', 'aria-label': 'Günün özeti' },
-      ozetOge('#/isemri/liste', acik, 'açık iş emri'),
-      ozetOge(oy ? '#/faturalar' : '#/isemri/liste', disarida, 'dış serviste'),
-      ucuncu));
+    // Günün özeti (gerçek veriden): üç kart; rakamlar sayarak çıkar, kartlar ilgili sayfaya gider
+    const acik = d.acikIsEmriSayisi || 0;
+    const disarida = araclar.filter((a) => a.durum === 'DisServiste').length;
+    const ozetKart = (anahtar, href, sayi, etiket, sinif, nabiz) => {
+      const sayiEl = h('span', { class: 'ozet-sayi', 'aria-hidden': 'true' }, String(sayi));
+      const kart = h('a', { class: 'ozet-oge sira' + (sinif ? ' ' + sinif : ''), style: siraStil(), href, 'aria-label': sayi + ' ' + etiket },
+        nabiz ? h('span', { class: 'nabiz', 'aria-hidden': 'true' }) : null,
+        sayiEl, h('span', { class: 'ozet-etiket', 'aria-hidden': 'true' }, etiket));
+      sayarakYaz(sayiEl, anahtar, sayi);
+      return kart;
+    };
+    const ilk = ozetKart('acik', '#/isemri/liste', acik, 'açık iş emri');
+    const ikinci = ozetKart('disarida', oy ? '#/faturalar' : '#/isemri/liste', disarida, 'dış serviste');
+    let ucuncu;
+    if (oy) {
+      const n = parcalar.filter((p) => Number(p.stok) <= Number(p.minStok)).length;
+      ucuncu = ozetKart('kritik', '#/stok', n, 'kritik stok', 'kritik' + (n > 0 ? ' dikkat' : ''), n > 0);
+    } else {
+      ucuncu = ozetKart('kademede', '#/araclar', araclar.filter((a) => a.durum === 'Kademede').length, 'araç kademede');
+    }
+    icerik.push(h('div', { class: 'ozet', role: 'group', 'aria-label': 'Günün özeti' }, ilk, ikinci, ucuncu));
 
     const gruplar = [];
     gruplar.push(grup('Kayıt', [
@@ -695,8 +756,7 @@
     }
 
     icerik.push(h('div', { class: 'ana-gruplar' }, gruplar));
-
-    kap.appendChild(h('div', { class: 'ana-menu' }, icerik));
+    kap.appendChild(h('div', { class: 'ana-menu' + (sirali ? ' sirali' : '') }, icerik));
   }
 
   /* ---------------- Km/Saat Gir ---------------- */

@@ -19,8 +19,8 @@ Belgeler: Teknik Şartname KT-TS-01 v1.0 (Aşama 1).
 | Kütüphane | Sürüm | Lisans | Nerede | Ne için |
 |---|---|---|---|---|
 | [AutoAnimate](https://github.com/formkit/auto-animate) (FormKit) | 0.11.0 | MIT | `docs/vendor/auto-animate.js` | Liste satırı / bildirim ekleme-çıkarma animasyonları |
-| [Lucide](https://github.com/lucide-icons/lucide) simgeleri | 1.83.0 | ISC | `docs/js/simgeler.js` (yalnızca kullanılan 25 simge) | Menü ve düğme simgeleri |
-| [IBM Plex Sans](https://github.com/IBM/plex) (Fontsource) | 5.3.0 | OFL-1.1 | `docs/vendor/fonts/` (400/500/600, latin + latin-ext) | Yazı tipi |
+| [Lucide](https://github.com/lucide-icons/lucide) simgeleri | 1.83.0 | ISC | `docs/js/simgeler.js` (yalnızca kullanılan 27 simge) | Menü ve düğme simgeleri |
+| [Inter](https://github.com/rsms/inter) (Fontsource @fontsource/inter) | 5.3.0 | OFL-1.1 (`docs/vendor/fonts/LICENSE-inter-OFL.txt`) | `docs/vendor/fonts/` (400/500/600/700, latin + latin-ext) | Yazı tipi |
 
 Dosyalar npm paketlerinden indirildi (sha512 doğrulandı), CDN kullanılmaz; uygulamayla birlikte yayınlanır. Lisans metinleri `docs/vendor/` içinde.
 Diğer bütün animasyonlar saf CSS'tir (`docs/css/app.css` → "ANİMASYONLAR"). "Hareketi azalt" ayarı açık cihazlarda hareketli animasyonlar kapanır.
