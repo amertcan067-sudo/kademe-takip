@@ -1,4 +1,4 @@
-// ekranlar.js – ortak arayüz parçaları (KT_UI) ve ekran çizim fonksiyonları (KT_EKRAN)
+ // ekranlar.js – ortak arayüz parçaları (KT_UI) ve ekran çizim fonksiyonları (KT_EKRAN)
 (function () {
   'use strict';
 
@@ -611,7 +611,6 @@
     });
     kap.append(h('div', { class: 'giris-kutu' },
       h('div', { class: 'giris-ust' },
-        h('div', { class: 'giris-logo', 'aria-hidden': 'true' }, 'KT'),
         h('h1', null, 'Kademe Takip'),
         h('p', null, 'Araç bakım ve onarım takibi')),
       h('div', { class: 'kart' }, f.el),
@@ -650,8 +649,8 @@
 
     const icerik = [];
     icerik.push(h('div', null,
-      h('h1', null, 'Merhaba, ' + adSoyad),
-      h('p', { class: 'alt-baslik' }, tarih.charAt(0).toLocaleUpperCase('tr') + tarih.slice(1))));
+      h('h1', null, tarih.charAt(0).toLocaleUpperCase('tr') + tarih.slice(1)),
+      adSoyad ? h('p', { class: 'alt-baslik' }, adSoyad) : null));
 
     const kurulum = APP().kurulumBilgisi();
     if (kurulum.androidDugmesi) {
@@ -697,10 +696,7 @@
 
     icerik.push(h('div', { class: 'ana-gruplar' }, gruplar));
 
-    // Oturumdaki ilk açılışta bölümler sırayla belirir; sonraki girişlerde beklemeden gelir.
-    let ilk = false;
-    try { ilk = !sessionStorage.getItem('kt_menu_goruldu'); sessionStorage.setItem('kt_menu_goruldu', '1'); } catch (e) { /* yok say */ }
-    kap.appendChild(h('div', { class: 'ana-menu' + (ilk ? ' ilk' : '') }, icerik));
+    kap.appendChild(h('div', { class: 'ana-menu' }, icerik));
   }
 
   /* ---------------- Km/Saat Gir ---------------- */

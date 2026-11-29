@@ -106,7 +106,7 @@
     if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar']);
     ust.replaceChildren(
       h('a', { class: 'marka', href: '#/ana', 'aria-label': 'Kademe Takip – ana menü' },
-        h('span', { class: 'marka-isaret', 'aria-hidden': 'true' }, 'KT'), h('span', { class: 'marka-ad' }, 'Kademe Takip')),
+        h('span', { class: 'marka-ad' }, 'Kademe Takip')),
       h('nav', { class: 'ust-menu', 'aria-label': 'Menü' },
         baglantilar.map(([href, metin]) => h('a', { href, 'aria-current': location.hash === href ? 'page' : null }, metin))),
       h('div', { class: 'ust-sag' },
