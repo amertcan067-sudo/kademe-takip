@@ -771,7 +771,8 @@
       gruplar.push(grup('Depo ve faturalar', [
         kutucuk('#/parca/alis', 'paket', 'Parça Alışı', 'Faturalı parça girişi'),
         kutucuk('#/stok', 'stok', 'Stok', 'Mevcut stok ve değeri'),
-        kutucuk('#/faturalar', 'fatura', 'Bekleyen Faturalar', 'Dış servis faturaları')
+        kutucuk('#/faturalar', 'fatura', 'Bekleyen Faturalar', 'Dış servis faturaları'),
+        kutucuk('#/rapor-aylik', 'belge', 'Aylık maliyet raporu', 'Tüm araçlar tek sayfada, ay sonu özeti')
       ], 'amber'));
       gruplar.push(grup('Tanımlar', [
         kutucuk('#/arac/yeni', 'kamyon', 'Araç ekle'),
@@ -1290,8 +1291,9 @@
     const bos = (v) => (v === null || v === undefined || String(v).trim() === '' ? '—' : v);
     const satir = (etiket, deger) => [h('dt', null, etiket), h('dd', null, deger === null || deger === undefined || deger === '' ? '—' : deger)];
 
-    cubuk.appendChild(h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => window.print() },
-      S('belge', 20), 'Yazdır / PDF olarak kaydet'));
+    cubuk.appendChild(h('div', { class: 'dugmeler', style: 'margin:0' },
+      oy ? h('a', { class: 'btn', href: '#/rapor-aylik/' + String(ie.acilisTarihi || '').slice(0, 7) }, 'Aylık maliyet raporu') : null,
+      h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => window.print() }, S('belge', 20), 'Yazdır / PDF olarak kaydet')));
 
     // Tamiri yapan: işçilik girenler, kişi başına toplam saat (ve tutar)
     const kisiler = {};
@@ -1381,6 +1383,94 @@
       h('div', { class: 'rapor-imzalar' },
         [['Araç şoförü', ie.soforAdi], ['Tamiri yapan', tamirciler.join(', ')], ['Onaylayan', '']].map(([etiket, ad]) =>
           h('div', { class: 'rapor-imza' }, h('div', { class: 'rapor-imza-cizgi' }), h('div', { class: 'rapor-imza-etiket' }, etiket), h('div', { class: 'rapor-imza-ad' }, ad || ' ')))),
+
+      h('footer', { class: 'rapor-alt' },
+        'Kademe Takip · Rapor tarihi: ' + B.tarihSaat(isoGun(simdi) + 'T' + String(simdi.getHours()).padStart(2, '0') + ':' + String(simdi.getMinutes()).padStart(2, '0')) +
+        (kullanici ? ' · Hazırlayan: ' + kullanici : '')));
+    kap.appendChild(belge);
+  }
+
+  /* ---------------- Aylık araç maliyet raporu (proje sahibinin isteğiyle eklendi) ---------------- */
+  // Seçilen ayda her araca yapılan harcama tek sayfada: parça, işçilik, dış servis, yakıt, km. Ofis/Yönetici.
+  // Yazdırınca yatay A4 (css: .aylik-rapor { page: yatay }).
+  const AY_ADLARI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  function ayMetni(ay) { const [y, a] = ay.split('-').map(Number); return AY_ADLARI[a - 1] + ' ' + y; }
+  function ayKaydir(ay, fark) {
+    const [y, a] = ay.split('-').map(Number);
+    const d = new Date(y, a - 1 + fark, 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  async function aylikRapor(kap, ayParam) {
+    const bugun = new Date();
+    const buAy = bugun.getFullYear() + '-' + String(bugun.getMonth() + 1).padStart(2, '0');
+    const ay = /^\d{4}-\d{2}$/.test(ayParam || '') ? ayParam : buAy;
+    const git = (hedef) => { location.hash = '#/rapor-aylik/' + hedef; };
+
+    const ayKutusu = h('input', { type: 'month', value: ay, max: buAy, 'aria-label': 'Ay', onchange: (e) => { if (e.target.value) git(e.target.value); } });
+    kap.appendChild(h('div', { class: 'rapor-cubuk' },
+      h('a', { class: 'geri', href: '#/ana' }, S('sol', 18), 'Ana menü'),
+      h('div', { class: 'ay-secim', role: 'group', 'aria-label': 'Ay seçimi' },
+        h('button', { type: 'button', class: 'btn btn-kucuk', 'aria-label': 'Önceki ay', onclick: () => git(ayKaydir(ay, -1)) }, S('sol', 18)),
+        ayKutusu,
+        h('button', { type: 'button', class: 'btn btn-kucuk', 'aria-label': 'Sonraki ay', disabled: ay >= buAy, onclick: () => git(ayKaydir(ay, 1)) }, S('sag', 18))),
+      h('button', { type: 'button', class: 'btn btn-birincil', onclick: () => window.print() }, S('belge', 20), 'Yazdır / PDF olarak kaydet')));
+
+    const d = await yukle(kap, () => API().cagir('aylikMaliyet', { ay }));
+    if (!d || !kap.isConnected) return;
+
+    const para = (n) => (n ? B.para(n) : '—');
+    const aktifMi = (a) => a.toplam || a.isEmri || a.faturaBekleyen || a.kmArtis || a.saatArtis;
+    const satirlar = d.araclar.slice().sort((x, y) => (y.toplam - x.toplam) || x.aracId.localeCompare(y.aracId, 'tr'));
+    const harcamali = satirlar.filter((a) => a.toplam).length;
+    const sayac = (a) => [a.kmArtis !== null && a.kmArtis !== undefined ? B.km(a.kmArtis) : null,
+      a.saatArtis !== null && a.saatArtis !== undefined ? B.saat(a.saatArtis) : null].filter(Boolean).join(' · ') || '—';
+    const enCok = satirlar.find((a) => a.toplam);
+    const simdi = new Date();
+    const kullanici = (veri().kullanici || {}).adSoyad || '';
+
+    const th = (metin, sinif) => h('th', { class: sinif || null, scope: 'col' }, metin);
+    const belge = h('article', { class: 'rapor aylik-rapor', 'aria-label': 'Aylık araç maliyet raporu ' + ayMetni(d.ay) },
+      h('header', { class: 'rapor-ust' },
+        h('div', null,
+          h('div', { class: 'rapor-tur' }, 'AYLIK ARAÇ MALİYET RAPORU'),
+          h('h1', null, ayMetni(d.ay))),
+        h('dl', { class: 'aylik-ozet' },
+          h('div', null, h('dt', null, 'Toplam'), h('dd', null, B.para(d.toplam.toplam))),
+          h('div', null, h('dt', null, 'Bakım ve onarım'), h('dd', null, B.para(d.toplam.bakim))),
+          h('div', null, h('dt', null, 'Yakıt'), h('dd', null, B.para(d.toplam.yakitTutar))),
+          h('div', null, h('dt', null, 'Harcaması olan araç'), h('dd', null, harcamali + ' / ' + d.araclar.length)))),
+
+      d.araclar.length ? h('div', { class: 'aylik-kap' }, h('table', { class: 'rapor-tablo aylik-tablo' },
+        h('thead', null,
+          h('tr', null, th('Araç'), th('İş emri', 'sayi'), th('Parça', 'sayi'), th('İşçilik', 'sayi'), th('Dış servis', 'sayi'),
+            th('Bakım toplamı', 'sayi'), th('Yakıt', 'sayi'), th('Ay içi km / saat', 'sayi'), th('Toplam', 'sayi toplam-sutun'))),
+        h('tbody', null, satirlar.map((a) => h('tr', { class: aktifMi(a) ? null : 'sessiz' },
+          h('td', null, h('span', { class: 'arac-satir' }, plaka(a.plaka), h('a', { class: 'arac-kod', href: '#/arac/' + encodeURIComponent(a.aracId) }, a.aracId)),
+            h('div', { class: 'aylik-tur' }, a.tur + (a.durum === 'Pasif' ? ' · pasif' : ''))),
+          h('td', { class: 'sayi' }, a.isEmri || '—'),
+          h('td', { class: 'sayi' }, para(a.parca)),
+          h('td', { class: 'sayi' }, para(a.iscilik)),
+          h('td', { class: 'sayi' }, para(a.disServis), a.faturaBekleyen ? h('div', { class: 'aylik-not' }, a.faturaBekleyen + ' fatura bekleniyor') : null),
+          h('td', { class: 'sayi' }, para(a.bakim)),
+          h('td', { class: 'sayi' }, para(a.yakitTutar), a.yakitLitre ? h('div', { class: 'aylik-not' }, B.sayi(a.yakitLitre) + ' L') : null),
+          h('td', { class: 'sayi' }, sayac(a)),
+          h('td', { class: 'sayi toplam-sutun' }, para(a.toplam))))),
+        h('tfoot', null, h('tr', null,
+          h('td', null, 'Toplam (' + d.araclar.length + ' araç)'),
+          h('td', { class: 'sayi' }, d.toplam.isEmri || '—'),
+          h('td', { class: 'sayi' }, B.para(d.toplam.parca)),
+          h('td', { class: 'sayi' }, B.para(d.toplam.iscilik)),
+          h('td', { class: 'sayi' }, B.para(d.toplam.disServis)),
+          h('td', { class: 'sayi' }, B.para(d.toplam.bakim)),
+          h('td', { class: 'sayi' }, B.para(d.toplam.yakitTutar), d.toplam.yakitLitre ? h('div', { class: 'aylik-not' }, B.sayi(d.toplam.yakitLitre) + ' L') : null),
+          h('td', { class: 'sayi' }, ''),
+          h('td', { class: 'sayi toplam-sutun' }, B.para(d.toplam.toplam)))))) : bosMesaj('Kayıtlı araç yok.'),
+
+      h('div', { class: 'aylik-aciklama' },
+        enCok ? h('p', null, h('strong', null, 'En çok harcama: '), enCok.aracId + ' (' + enCok.plaka + ') · ' + B.para(enCok.toplam) + '.') : h('p', null, 'Bu ay hiçbir araca harcama girilmemiş.'),
+        d.toplam.faturaBekleyen ? h('p', null, h('strong', null, d.toplam.faturaBekleyen + ' dış servis faturası henüz girilmedi; '), 'fatura girilince tarihinin ayına eklenir.') : null,
+        h('p', { class: 'soluk' }, 'Her harcama yapıldığı günün ayına yazılır: parça çıkış tarihi, işçilik tarihi, dış serviste fatura tarihi, yakıtta fiş tarihi. Tutarlar KDV hariçtir. İptal edilen iş emirleri sayılmaz.')),
 
       h('footer', { class: 'rapor-alt' },
         'Kademe Takip · Rapor tarihi: ' + B.tarihSaat(isoGun(simdi) + 'T' + String(simdi.getHours()).padStart(2, '0') + ':' + String(simdi.getMinutes()).padStart(2, '0')) +
@@ -2132,6 +2222,6 @@
   window.KT_UI = { h, bildir, onayIste, rozet, listeAnimasyonu };
   window.KT_EKRAN = {
     giris, ana, sayac, yakit, isEmriYeni, isEmriListe, isEmriDetay,
-    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv, servisRaporu
+    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv, servisRaporu, aylikRapor
   };
 })();

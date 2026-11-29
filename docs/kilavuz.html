@@ -164,7 +164,7 @@
           <li><a href="#is-emirleri">İş Emirleri listesi</a></li>
           <li><a href="#is-emri">İş emri sayfası</a></li>
           <li><a href="#durumlar">İş emri durumları</a></li>
-          <li><a href="#rapor">Servis raporu</a></li>
+          <li><a href="#rapor">Servis raporu ve aylık maliyet</a></li>
           <li><a href="#araclar">Araçlar</a></li>
           <li><a href="#stok">Stok, parça ve firma</a></li>
           <li><a href="#faturalar">Bekleyen Faturalar</a></li>
@@ -237,6 +237,7 @@
             <tr><td>Parçayı iş emrine çıkmak, stok, parça alışı, parça/firma eklemek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
             <tr><td>Fatura bilgisi girmek, fatura dosyası yüklemek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
             <tr><td>İş emrini kapatmak, araç bilgilerini düzenlemek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>Aylık araç maliyet raporu</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
             <tr><td>Arşiv indirmek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
             <tr><td>İş emrini <strong>iptal</strong> etmek</td><td class="hayir">—</td><td class="hayir">—</td><td class="evet">✓</td></tr>
           </tbody>
@@ -263,7 +264,7 @@
                 <ul>
                   <li><strong>Kayıt</strong>: Km/Saat Gir, Yakıt Gir, İş Emri Aç (en sık kullanılanlar).</li>
                   <li><strong>Takip</strong>: Açık İşler (yanında sayı), Araçlar, Kullanım kılavuzu.</li>
-                  <li><strong>Depo ve faturalar</strong> <span class="etiket e-o">Ofis</span>: Parça Alışı, Stok, Bekleyen Faturalar.</li>
+                  <li><strong>Depo ve faturalar</strong> <span class="etiket e-o">Ofis</span>: Parça Alışı, Stok, Bekleyen Faturalar, Aylık maliyet raporu.</li>
                   <li><strong>Tanımlar</strong> <span class="etiket e-o">Ofis</span>: Araç ekle, Parça ekle, Firma ekle, Arşiv indir.</li>
                 </ul>
               </li>
@@ -463,7 +464,7 @@
 
       <!-- 11 -->
       <section class="bolum" id="rapor">
-        <h2><span class="no">11</span> Servis raporu</h2>
+        <h2><span class="no">11</span> Servis raporu ve aylık maliyet raporu</h2>
         <div class="kim"><span class="etiket e-k">Kademe</span><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
         <p>İş emri sayfasının üstündeki <span class="tus ikincil">📄 Servis raporu</span> düğmesi, o işin tek sayfalık raporunu açar.</p>
         <ul>
@@ -473,6 +474,18 @@
           <li>Kademe sorumlusunun raporunda <strong>hiçbir tutar yoktur</strong>.</li>
         </ul>
         <figure class="masaustu"><div class="ekran uzun"><img src="./kilavuz/22-servis-raporu.webp" width="1280" height="1496" alt="Servis raporu örneği" loading="lazy"></div><figcaption>Ofisin gördüğü servis raporu (kaydırarak bakın)</figcaption></figure>
+
+        <h3>Aylık maliyet raporu (ay sonu, bütün araçlar tek sayfada) <span class="etiket e-o">Ofis</span></h3>
+        <p>Ana menü → <strong>Depo ve faturalar</strong> → <strong>Aylık maliyet raporu</strong>, üst menüde <strong>Aylık rapor</strong> ya da servis raporunun üstündeki <span class="tus ikincil">Aylık maliyet raporu</span> düğmesi.</p>
+        <ul>
+          <li><strong>Ay seçimi</strong>: üstteki kutudan ayı seçin ya da <span class="tus ikincil">‹</span> <span class="tus ikincil">›</span> ile önceki / sonraki aya geçin. Açılışta içinde bulunduğunuz ay gelir.</li>
+          <li><strong>Üstte özet</strong>: ayın toplam harcaması, bakım ve onarım, yakıt ve kaç araca harcama yapıldığı.</li>
+          <li><strong>Tabloda her araç bir satır</strong>: iş emri sayısı, parça, işçilik, dış servis, bakım toplamı, yakıt (TL ve litre), ay içinde yapılan km / saat ve <strong>toplam</strong>. En çok harcanan araç en üsttedir; o ay hiçbir şey girilmemiş araçlar soluk görünür. Araç koduna dokununca aracın sayfası açılır.</li>
+          <li><strong>En altta toplam satırı</strong> ve “en çok harcama yapılan araç”. Faturası henüz girilmemiş dış servis varsa ayrıca yazılır.</li>
+          <li><span class="tus">Yazdır / PDF olarak kaydet</span>: rapor <strong>yatay A4</strong> tek sayfa çıkar.</li>
+        </ul>
+        <div class="kutu ipucu"><strong>Bir harcama hangi aya yazılır?</strong>Yapıldığı günün ayına: parça iş emrine çıkıldığı gün, işçilik girildiği gün, dış servis <strong>fatura tarihinde</strong>, yakıt fiş tarihinde. Tutarlar KDV hariçtir; iptal edilen iş emirleri sayılmaz. Bu yüzden iş emri kasımda açılıp aralıkta kapansa bile, kasımda takılan parça kasım raporunda görünür.</div>
+        <figure class="masaustu"><div class="ekran uzun"><img src="./kilavuz/28-aylik-maliyet.webp" width="1366" height="1114" alt="Aylık araç maliyet raporu" loading="lazy"></div><figcaption>Aylık araç maliyet raporu</figcaption></figure>
       </section>
 
       <!-- 12 -->

@@ -176,8 +176,8 @@ a { color: var(--renk-vurgu-yazi); text-underline-offset: 3px; text-decoration-t
 .menu-dugme { display: inline-flex; width: var(--dokunma); padding: 0; }
 .menu-panel-kullanici { display: none; }
 
-/* Telefon ve tablet: menü ☰ düğmesiyle açılan panel */
-@media (max-width: 1023px) {
+/* Telefon, tablet ve dar dizüstü: menü ☰ düğmesiyle açılan panel (11 bağlantı 1280 px altında sığmıyor) */
+@media (max-width: 1279px) {
   .ust .ust-kullanici { display: none; }
   .ust { gap: 4px; padding-left: 16px; padding-right: 8px; }
   .ust.acik .ust-menu {
@@ -196,7 +196,7 @@ a { color: var(--renk-vurgu-yazi); text-underline-offset: 3px; text-decoration-t
     border-bottom: 1px solid var(--renk-cizgi); color: var(--renk-yazi-2); font-size: 14px;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .ust { padding-left: 24px; padding-right: 24px; }
   .ust-menu { display: flex; }
   .ust .menu-dugme { display: none; }
@@ -620,6 +620,38 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
   .rapor-alt { margin-top: 12px; }
   .rapor-tablo tr, .rapor-imzalar { break-inside: avoid; }
   .plaka-tr { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Aylık araç maliyet raporu: ekranda geniş tablo, kâğıtta yatay A4 */
+.ay-secim { display: inline-flex; align-items: center; gap: 6px; }
+.ay-secim input[type="month"] { width: auto; min-width: 180px; }
+.ay-secim .btn { width: 40px; padding: 0; }
+.aylik-rapor { max-width: 1180px; page: yatay; }
+.aylik-ozet { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.aylik-ozet dt { font-size: 12px; color: #5A5E63; }
+.aylik-ozet dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.aylik-kap { overflow-x: auto; }
+.aylik-tablo { min-width: 860px; }
+.aylik-tablo td, .aylik-tablo th { white-space: nowrap; }
+.aylik-tablo td:first-child { white-space: normal; }
+.aylik-tablo .toplam-sutun { font-weight: 700; }
+.aylik-tablo tbody tr.sessiz td { color: #8A8E93; }
+.aylik-tablo tbody tr.sessiz .plaka { opacity: .55; }
+.aylik-tablo tfoot td { font-weight: 700; border-top: 2px solid #1B1D20; border-bottom: 0; padding-top: 8px; }
+.aylik-tur { font-size: 12.5px; color: #6A6E73; margin-top: 2px; }
+.aylik-tablo .arac-satir { flex-wrap: nowrap; }
+.aylik-not { font-size: 12px; color: #6A6E73; font-weight: 400; }
+.aylik-aciklama { margin-top: 14px; font-size: 13.5px; }
+.aylik-aciklama p { margin: 4px 0; }
+@page yatay { size: A4 landscape; margin: 10mm 10mm 12mm; }
+@media print {
+  .aylik-rapor { font-size: 8.5pt; }
+  .aylik-tablo { min-width: 0; }
+  .aylik-tablo th, .aylik-tablo td { padding: 2px 5px; }
+  .aylik-tablo .plaka { height: 18px; font-size: 9px; }
+  .aylik-tablo .plaka-tr { font-size: 6px; min-width: 12px; }
+  .aylik-ozet dd { font-size: 12pt; }
+  .aylik-kap { overflow: visible; }
 }
 
 /* Arşiv indir ekranı */

@@ -125,3 +125,16 @@ ve kapatma. JavaScript hatası çıkmadı. T27 (sürüm güncelleme şeridi) de 
 | T41 | O ile iş emri → **Servis raporu** | Plaka, araç türü, iş türü, şoför, yapılan işlem, tamiri yapan (işçilik girenler), parçalar, dış servis ve **maliyet** görünür | ☐ |
 | T42 | **Yazdır / PDF olarak kaydet** → Hedef: "PDF olarak kaydet" | Tek A4 sayfa; üst menü ve düğmeler çıktıda yok; altta 3 imza alanı | ☐ |
 | T43 | K ile aynı servis raporu | Aynı rapor; hiçbir tutar (TL) ve maliyet bölümü yok | ☐ |
+
+## Ek F – Proje sahibinin sonradan istediği özellik: Aylık araç maliyet raporu
+
+Önce `APPS_SCRIPT_TEK_DOSYA.gs` (sürüm 1.0.5) Apps Script'e yapıştırılıp **Yeni sürüm** olarak dağıtılmış olmalı.
+
+| # | Adım | Beklenen sonuç | ✓ |
+|---|---|---|---|
+| T44 | O ile Ana menü → **Aylık maliyet raporu** | Bu ay; bütün araçlar tek tabloda, en çok harcanan üstte; altta toplam satırı | ☐ |
+| T45 | Bir aracın satırındaki parça + işçilik, o ay açılan iş emirlerinin maliyet özetleriyle karşılaştır | Aynı | ☐ |
+| T46 | Yakıt sütunu, o ayki yakıt kayıtlarının toplamıyla karşılaştır (E-Tablo **Yakit**) | Aynı (TL ve litre) | ☐ |
+| T47 | ‹ ile önceki aya geç | Rapor o ayınkiyle yenilenir; kaydı olmayan ayda tüm araçlar 0 | ☐ |
+| T48 | **Yazdır / PDF olarak kaydet** | Yatay A4, tek sayfa | ☐ |
+| T49 | K ile aynı işlemi API'den dene (`aylikMaliyet`) | YETKI_YOK; K'nin menüsünde rapor yok | ☐ |

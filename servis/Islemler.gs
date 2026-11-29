@@ -1155,3 +1155,141 @@ function arsivHucre_(v) {
   if (typeof v === 'number' || typeof v === 'boolean') return v;
   return v === null || v === undefined ? '' : String(v);
 }
+
+/* ------------------------------------------------------------------ */
+/* Aylık araç maliyet raporu (proje sahibinin isteğiyle eklendi)       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * aylikMaliyet: seçilen ayda her araca yapılan harcamaları tek tabloda döner. YALNIZCA OKUR. Rol: Ofis / Yönetici.
+ * veri: { ay: 'YYYY-MM' }
+ * Harcama, yapıldığı günün ayına yazılır:
+ *   Parça      = Σ CIKIS − Σ IADE (ParcaHareketleri.Tarih), iş emrinin aracına
+ *   İşçilik    = Σ Iscilik.Tutar (Iscilik.Tarih), iş emrinin aracına
+ *   Dış servis = Σ DisServis.KdvHaricTutar (DisServis.FaturaTarihi); faturası olmayanlar ayrıca sayılır
+ *   Yakıt      = Σ Yakit.Tutar ve Litre (Yakit.Tarih)
+ *   Km / saat  = ay içindeki en yüksek okuma − aydan önceki son okuma (yoksa ay içindeki ilk okuma)
+ * İptal edilmiş iş emirlerinin parça, işçilik ve dış servisi sayılmaz.
+ */
+function aylikMaliyet(veri, kullanici) {
+  var m = /^(\d{4})-(\d{2})$/.exec(String(veri.ay || '').trim());
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) throw ktHata_('DOGRULAMA', 'Ay geçersiz.', 'ay');
+  var bas = Utilities.parseDate(m[1] + '-' + m[2] + '-01', TZ, 'yyyy-MM-dd');
+  var sonrakiY = Number(m[2]) === 12 ? Number(m[1]) + 1 : Number(m[1]);
+  var sonrakiA = Number(m[2]) === 12 ? 1 : Number(m[2]) + 1;
+  var bit = Utilities.parseDate(sonrakiY + '-' + (sonrakiA < 10 ? '0' : '') + sonrakiA + '-01', TZ, 'yyyy-MM-dd');
+  var t0 = bas.getTime();
+  var t1 = bit.getTime();
+  var ayda = function (d) { return d instanceof Date && d.getTime() >= t0 && d.getTime() < t1; };
+  var sayiMi = function (v) { return v !== '' && v !== null && v !== undefined && isFinite(Number(v)); };
+
+  var araclar = {};
+  var sira = [];
+  oku_('Araclar', ['AracID', 'Plaka', 'Tur', 'Durum']).forEach(function (a) {
+    var id = String(a.AracID).trim();
+    if (!id) return;
+    araclar[id] = {
+      aracId: id, plaka: String(a.Plaka), tur: String(a.Tur), durum: String(a.Durum),
+      isEmri: 0, parca: 0, iscilik: 0, disServis: 0, faturaBekleyen: 0, yakitLitre: 0, yakitTutar: 0,
+      kmArtis: null, saatArtis: null
+    };
+    sira.push(id);
+  });
+  var arac = function (id) { return araclar[String(id || '').trim()] || null; };
+
+  // İş emri → araç; iptal edilenler maliyete girmez
+  var ieArac = {};
+  var ieler = {}; // ayda harcaması olan veya ayda açılan iş emirleri (araç başına sayılır)
+  oku_('IsEmirleri', ['IsEmriNo', 'AracID', 'Durum', 'AcilisTarihi']).forEach(function (r) {
+    var no = String(r.IsEmriNo).trim();
+    if (!no || String(r.Durum) === 'Iptal') return;
+    ieArac[no] = String(r.AracID).trim();
+    if (ayda(r.AcilisTarihi)) ieler[no] = true;
+  });
+
+  oku_('ParcaHareketleri', ['Tarih', 'Tur', 'Tutar', 'IsEmriNo']).forEach(function (r) {
+    if (!ayda(r.Tarih) || (r.Tur !== 'CIKIS' && r.Tur !== 'IADE')) return;
+    var no = String(r.IsEmriNo).trim();
+    var a = arac(ieArac[no]);
+    if (!a) return;
+    a.parca += (r.Tur === 'CIKIS' ? 1 : -1) * (Number(r.Tutar) || 0);
+    ieler[no] = true;
+  });
+  oku_('Iscilik', ['Tarih', 'IsEmriNo', 'Tutar']).forEach(function (r) {
+    if (!ayda(r.Tarih)) return;
+    var no = String(r.IsEmriNo).trim();
+    var a = arac(ieArac[no]);
+    if (!a) return;
+    a.iscilik += Number(r.Tutar) || 0;
+    ieler[no] = true;
+  });
+  oku_('DisServis', ['IsEmriNo', 'AracID', 'GonderimTarihi', 'FaturaTarihi', 'KdvHaricTutar']).forEach(function (r) {
+    var no = String(r.IsEmriNo).trim();
+    if (!ieArac[no]) return; // iptal edilmiş iş emri
+    var a = arac(r.AracID) || arac(ieArac[no]);
+    if (!a) return;
+    if (ayda(r.FaturaTarihi) && sayiMi(r.KdvHaricTutar)) {
+      a.disServis += Number(r.KdvHaricTutar);
+      ieler[no] = true;
+    } else if (!sayiMi(r.KdvHaricTutar) && r.GonderimTarihi instanceof Date && r.GonderimTarihi.getTime() < t1) {
+      a.faturaBekleyen += 1; // ay sonuna kadar gönderilmiş, faturası henüz girilmemiş
+    }
+  });
+  oku_('Yakit', ['Tarih', 'AracID', 'Litre', 'Tutar']).forEach(function (r) {
+    if (!ayda(r.Tarih)) return;
+    var a = arac(r.AracID);
+    if (!a) return;
+    a.yakitLitre += Number(r.Litre) || 0;
+    a.yakitTutar += Number(r.Tutar) || 0;
+  });
+
+  // Km / saat artışı
+  var okumalar = {};
+  oku_('SayacOkumalari', ['Tarih', 'AracID', 'Km', 'Saat']).forEach(function (r) {
+    if (!(r.Tarih instanceof Date) || r.Tarih.getTime() >= t1) return;
+    var id = String(r.AracID).trim();
+    (okumalar[id] = okumalar[id] || []).push(r);
+  });
+  Object.keys(okumalar).forEach(function (id) {
+    var a = arac(id);
+    if (!a) return;
+    ['Km', 'Saat'].forEach(function (s) {
+      var once = null;
+      var ilk = null;
+      var enCok = null;
+      okumalar[id].forEach(function (r) {
+        if (!sayiMi(r[s])) return;
+        var v = Number(r[s]);
+        if (r.Tarih.getTime() < t0) { if (once === null || v > once) once = v; return; }
+        if (ilk === null || v < ilk) ilk = v;
+        if (enCok === null || v > enCok) enCok = v;
+      });
+      if (enCok === null) return;
+      var taban = once !== null ? once : ilk;
+      var artis = Math.max(0, enCok - taban);
+      if (s === 'Km') a.kmArtis = artis; else a.saatArtis = artis;
+    });
+  });
+
+  Object.keys(ieler).forEach(function (no) { var a = arac(ieArac[no]); if (a) a.isEmri += 1; });
+
+  var satirlar = sira.map(function (id) {
+    var a = araclar[id];
+    a.parca = round2_(a.parca);
+    a.iscilik = round2_(a.iscilik);
+    a.disServis = round2_(a.disServis);
+    a.yakitTutar = round2_(a.yakitTutar);
+    a.yakitLitre = round2_(a.yakitLitre);
+    a.bakim = round2_(a.parca + a.iscilik + a.disServis);
+    a.toplam = round2_(a.bakim + a.yakitTutar);
+    return a;
+  });
+  var toplam = { isEmri: 0, parca: 0, iscilik: 0, disServis: 0, faturaBekleyen: 0, yakitLitre: 0, yakitTutar: 0, bakim: 0, toplam: 0 };
+  satirlar.forEach(function (a) { Object.keys(toplam).forEach(function (k) { toplam[k] += a[k]; }); });
+  Object.keys(toplam).forEach(function (k) { toplam[k] = round2_(toplam[k]); });
+
+  return {
+    ay: m[1] + '-' + m[2], hazirlanma: tarihSaatMetni_(new Date()), hazirlayan: kullanici.adSoyad,
+    araclar: satirlar, toplam: toplam
+  };
+}
