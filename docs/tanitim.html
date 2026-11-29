@@ -37,10 +37,10 @@
     @font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url(./vendor/fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
 
     :root {
-      --zemin: #ECEDEE; --kart: #fff; --kart-2: #F5F5F4; --cizgi: #DDDCD9;
+      --zemin: #ECEDEE; --kart: #fff; --kart-2: #F5F5F5; --cizgi: #DCDDDF;
       --yazi: #1F2124; --yazi-2: #4C5056; --soluk: #62666B;
       --antrasit: #24272B; --antrasit-2: #2F3338; --antrasit-yazi: #D4D6D9;
-      --pas: #8F3D1A; --pas-parlak: #C2551C; --pas-acik: #E9A27A; --pas-soluk: #F2EBE7;
+      --pas: #575C63; --pas-parlak: #2B2E33; --pas-acik: #B9BDC2; --pas-soluk: #E2E4E7; /* vurgu: uygulamadaki gibi gri/antrasit */
       --basari: #2E7D4F;
       --golge: 0 1px 2px rgba(40,42,46,.06), 0 10px 30px rgba(40,42,46,.08);
       --koyu-1: #1F1F1F; --koyu-2: #272727;            /* koyu alanlar: düz, tonsuz */
@@ -52,7 +52,7 @@
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.6;
       color: var(--yazi); background: var(--zemin); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11'; }
-    ::selection { background: #E4D3C9; }
+    ::selection { background: #D3D6DA; }
     img { display: block; max-width: 100%; height: auto; }
     a { color: inherit; }
     :focus-visible { outline: 2px solid var(--pas-parlak); outline-offset: 3px; border-radius: 4px; }
@@ -84,9 +84,9 @@
       transition: transform 200ms var(--egri), background-color 300ms var(--egri); }
     .dugme.ana { background: var(--antrasit); color: #fff; box-shadow: 0 4px 0 #0F1113, 0 8px 18px -6px rgba(0,0,0,.35); }
     .dugme.ana:active { transform: translateY(4px); box-shadow: 0 0 0 #0F1113; }
-    .dugme.ikinci { background: transparent; color: var(--yazi); border: 1px solid #BDBAB5; }
-    .dugme.pas { background: var(--pas-parlak); color: #fff; box-shadow: 0 4px 0 #8A3510; }
-    .dugme.pas:active { transform: translateY(4px); box-shadow: 0 0 0 #8A3510; }
+    .dugme.ikinci { background: transparent; color: var(--yazi); border: 1px solid #BEC0C3; }
+    .dugme.pas { background: var(--pas-parlak); color: #fff; box-shadow: 0 4px 0 #0F1113, 0 8px 18px -6px rgba(0,0,0,.35); }
+    .dugme.pas:active { transform: translateY(4px); box-shadow: 0 0 0 #0F1113; }
     @media (hover: hover) { .dugme.ana:hover, .dugme.pas:hover { transform: translateY(-1px); } .dugme.ikinci:hover { background: rgba(255,255,255,.6); } }
     .ust .dugme { margin-left: auto; min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
     .metin-baglanti { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--yazi); }
@@ -218,9 +218,11 @@
     .iletisim dt { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #9DA1A6; }
     .iletisim dd { margin: 0; font-size: 20px; font-weight: 600; }
     .iletisim dd a { text-decoration: none; }
-    .iletisim dd a { color: #fff; text-decoration: underline; text-decoration-color: rgba(233,162,122,.6); text-underline-offset: 4px; transition: text-decoration-color 300ms var(--egri); }
+    .iletisim dd a { color: #fff; text-decoration: underline; text-decoration-color: rgba(185,189,194,.6); text-underline-offset: 4px; transition: text-decoration-color 300ms var(--egri); }
     @media (hover: hover) { .iletisim dd a:hover { text-decoration-color: var(--pas-acik); } }
     .iletisim .eylem { margin-top: 28px; }
+    .iletisim .dugme.pas { background: #F2F2F2; color: var(--yazi); box-shadow: 0 4px 0 #9DA1A6, 0 8px 18px -6px rgba(0,0,0,.5); }
+    .iletisim .dugme.pas:active { box-shadow: 0 0 0 #9DA1A6; }
     footer { padding: 40px var(--kenar) 48px; color: var(--soluk); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
     footer a { color: var(--yazi-2); }
 
@@ -229,9 +231,101 @@
     .belir.gorundu { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .belir { transform: none; transition: opacity 300ms linear; } .dugme, .atla, .ust nav a::after, .metin-baglanti span { transition: none; } }
     .js-yok .belir { opacity: 1; transform: none; }
+
+    /* ===== Animasyonlar (v2) ===== */
+    @keyframes yuksel { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @keyframes kelimeCik { from { transform: translateY(105%); } to { transform: none; } }
+    @keyframes masaGir { from { opacity: 0; transform: perspective(1600px) rotateY(-26deg) rotateX(12deg) translateY(70px) scale(.92); } to { opacity: 1; transform: perspective(1600px) rotateY(-7deg) rotateX(3deg); } }
+    @keyframes telGir { from { opacity: 0; transform: translateY(120px) rotate(6deg); } to { opacity: 1; transform: none; } }
+    @keyframes suzul { 0%, 100% { transform: none; } 50% { transform: translateY(-12px) rotate(-1deg); } }
+    @keyframes parilti { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(220%) skewX(-18deg); } }
+    @keyframes kay { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @keyframes seritAk { from { transform: translateX(0); } to { transform: translateX(-160px); } }
+
+    /* Üstte sayfa ilerleme çubuğu */
+    .ilerleme { position: fixed; left: 0; top: 0; right: 0; height: 3px; z-index: 60; background: linear-gradient(90deg, #575C63, #2B2E33); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+
+    /* Açılış: başlık kelime kelime, sonra metin, düğmeler ve kanıtlar sırayla */
+    .acilis h1 .kk { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+    .acilis h1 .kl { display: inline-block; animation: kelimeCik 900ms var(--egri) both; animation-delay: calc(var(--i) * 70ms + 100ms); }
+    .acilis .alt, .acilis .eylemler, .acilis .guvence { animation: yuksel 800ms var(--egri) both; }
+    .acilis .alt { animation-delay: 450ms; } .acilis .eylemler { animation-delay: 560ms; } .acilis .guvence { animation-delay: 650ms; }
+    .acilis .kanit li { animation: yuksel 700ms var(--egri) both; }
+    .acilis .kanit li:nth-child(1) { animation-delay: 720ms; } .acilis .kanit li:nth-child(2) { animation-delay: 790ms; }
+    .acilis .kanit li:nth-child(3) { animation-delay: 860ms; } .acilis .kanit li:nth-child(4) { animation-delay: 930ms; }
+
+    /* Açılış görseli: 3B eğimle girer, fareyle hafifçe döner; telefon süzülür */
+    .sahne { --rx: 0deg; --ry: 0deg; --px: 0; --py: 0; }
+    .sahne .masa { position: relative; transform: perspective(1600px) rotateY(calc(-7deg + var(--ry))) rotateX(calc(3deg + var(--rx)));
+      transition: transform 700ms var(--egri); animation: masaGir 1200ms 150ms var(--egri) backwards; will-change: transform; }
+    .sahne .masa::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-120%) skewX(-18deg);
+      animation: parilti 1400ms 1250ms ease-in-out both; }
+    .sahne .tel { animation: telGir 1100ms 550ms var(--egri) backwards, suzul 7s 1.8s ease-in-out infinite;
+      translate: calc(var(--px) * -18px) calc(var(--py) * -12px); transition: translate 700ms var(--egri); }
+
+    /* Kayan özellik şeridi */
+    .serit { overflow: hidden; border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi); background: var(--kart); padding: 18px 0;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+    .serit-ic { display: flex; width: max-content; animation: kay 46s linear infinite; }
+    .serit:hover .serit-ic { animation-play-state: paused; }
+    .serit span { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: var(--yazi-2); white-space: nowrap; }
+    .serit span::after { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--pas); transform: rotate(45deg); opacity: .6; }
+
+    /* Gruplar: kartlar sırayla belirir (gecikmeyi JS verir) */
+    .belir { transition-delay: var(--gecikme, 0ms); }
+
+    /* Nasıl çalışır: kaydırdıkça dolan çizgi ve büyüyen numaralar */
+    #nasil { position: relative; }
+    .adim-cizgi { display: none; }
+    @media (min-width: 900px) {
+      .adim-cizgi { display: block; position: absolute; left: calc(var(--kenar) + 37px); width: 3px; border-radius: 3px; background: var(--cizgi); overflow: hidden; }
+      .adim-cizgi i { position: absolute; inset: 0; background: linear-gradient(180deg, #8E9298, #2B2E33); transform-origin: 50% 0; transform: scaleY(0); }
+      .adim .sayi { position: relative; z-index: 1; background: var(--zemin); padding: 6px 0; }
+    }
+    .adim .sayi { transition: transform 800ms var(--egri) 200ms, opacity 800ms var(--egri) 200ms; }
+    .adim:not(.gorundu) .sayi { transform: scale(.55) translateY(20px); opacity: 0; }
+
+    /* Vitrin ekranları: yatıktan doğrulur; üzerine gelince uzun ekran kendi içinde kayar */
+    .vitrin .ekran { transition: transform 1000ms var(--egri) 120ms; }
+    .vitrin:not(.gorundu) .ekran { transform: perspective(1400px) rotateX(14deg) translateY(50px) scale(.95); }
+    .vitrin .ekran img { transition: transform 2600ms cubic-bezier(.45, 0, .2, 1); }
+    .vitrin .ekran.kirp img { height: auto; object-fit: initial; }
+    @media (hover: hover) {
+      .vitrin.gorundu .ekran:hover { transform: translateY(-6px); transition-delay: 0ms; transition-duration: 500ms; }
+      .vitrin .ekran.kirp:hover img { transform: translateY(var(--kay, 0%)); }
+    }
+
+    /* Sektörler: küçük kartlar sırayla açılır */
+    .sektorler li { transition: transform 600ms var(--egri), opacity 600ms var(--egri); transition-delay: calc(var(--i, 0) * 60ms); }
+    .sektorler:not(.gorundu) li { opacity: 0; transform: translateY(14px) scale(.92); }
+    .js-yok .sektorler li, .js-yok .vitrin .ekran, .js-yok .adim .sayi { opacity: 1; transform: none; }
+
+    /* Düğmeler: üzerine gelince ışık geçer */
+    .dugme { position: relative; overflow: hidden; }
+    .dugme::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); transform: translateX(-120%) skewX(-18deg); }
+    @media (hover: hover) { .dugme:hover::after { transition: transform 750ms ease-out; transform: translateX(260%) skewX(-18deg); } }
+
+    /* İletişim kutusu: yavaş akan metalik şeritler */
+    .iletisim { position: relative; overflow: hidden; isolation: isolate; }
+    .iletisim::before { content: ''; position: absolute; top: -20%; bottom: -20%; left: -10%; width: calc(120% + 160px); z-index: -1; pointer-events: none; opacity: .5;
+      background: repeating-linear-gradient(120deg, transparent 0 60px, rgba(255,255,255,.05) 60px 70px, transparent 70px 120px, rgba(255,255,255,.08) 120px 124px, transparent 124px 160px);
+      animation: seritAk 14s linear infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .acilis h1 .kl, .acilis .alt, .acilis .eylemler, .acilis .guvence, .acilis .kanit li,
+      .sahne .masa, .sahne .masa::after, .sahne .tel, .serit-ic, .iletisim::before { animation: none !important; }
+      .sahne .masa, .sahne .tel { transition: none; translate: none; }
+      .sahne .masa::after { display: none; }
+      .vitrin .ekran, .vitrin .ekran img, .adim .sayi, .sektorler li { transition: opacity 300ms linear !important; transform: none !important; }
+      .dugme::after { display: none; }
+      .belir { transition-delay: 0ms; }
+    }
   </style>
 </head>
 <body class="js-yok">
+  <div class="ilerleme" aria-hidden="true"></div>
   <a class="atla" href="#ust">İçeriğe geç</a>
   <div class="ust-kap">
   <header class="ust">
@@ -265,11 +359,14 @@
           <li><strong>Sizin</strong>Google hesabınızda</li>
         </ul>
       </div>
-      <div class="sahne belir" aria-label="Uygulamanın bilgisayar ve telefon görünümü">
+      <div class="sahne" aria-label="Uygulamanın bilgisayar ve telefon görünümü">
         <div class="masa"><img src="./kilavuz/20-ana-menu-ofis.webp" width="1280" height="860" alt="Bilgisayarda Kademe Takip ana menüsü: açık iş emri, dış serviste ve kritik stok özetleri" fetchpriority="high"></div>
         <div class="tel"><img src="./kilavuz/02-ana-menu-kademe.webp" width="780" height="2262" alt="Telefonda Kademe Takip ana menüsü"></div>
       </div>
     </section>
+
+    <!-- Kayan özellik şeridi (süs; aynı bilgi sayfanın içinde yazılı) -->
+    <div class="serit" aria-hidden="true"><div class="serit-ic"><span>Km ve çalışma saati</span><span>Yakıt</span><span>Arıza ve iş emri</span><span>Fotoğraf</span><span>İşçilik</span><span>Parça ve stok</span><span>Dış servis</span><span>Fatura</span><span>Servis raporu</span><span>Ay sonu araç maliyeti</span><span>Arşiv</span><span>Km ve çalışma saati</span><span>Yakıt</span><span>Arıza ve iş emri</span><span>Fotoğraf</span><span>İşçilik</span><span>Parça ve stok</span><span>Dış servis</span><span>Fatura</span><span>Servis raporu</span><span>Ay sonu araç maliyeti</span><span>Arşiv</span></div></div>
 
     <!-- Tanıdık geldi mi -->
     <section class="sorun ic">
@@ -289,6 +386,7 @@
 
     <!-- Nasıl çalışır -->
     <section class="bolum ic" id="nasil">
+      <div class="adim-cizgi" aria-hidden="true"><i></i></div>
       <h2>Bir arızanın kademeye girişinden kapanışına kadar</h2>
       <p class="giris">Her iş bir <strong>iş emri</strong> olarak açılır; o işle ilgili her şey aynı yere yazılır. Kimse ayrıca rapor hazırlamaz, kayıt kendiliğinden birikir.</p>
 
@@ -392,7 +490,7 @@
           <p>Plaka, araç türü, şoför, yapılan işlem, tamiri yapan, kullanılan parçalar, dış servis ve maliyet tek A4 sayfada. Şoför ve usta imzası için alanlarıyla yazdırılır ya da PDF olarak saklanır.</p>
           <div class="rozet-satir"><span class="rozet">Yazdır / PDF</span><span class="rozet">İmza alanları</span></div>
         </div>
-        <div class="ekran kirp"><img src="./kilavuz/22-servis-raporu.webp" width="1280" height="1562" alt="Servis raporu örneği" loading="lazy"></div>
+        <div class="ekran kirp"><img style="--kay:-47.5%" src="./kilavuz/22-servis-raporu.webp" width="1280" height="1562" alt="Servis raporu örneği" loading="lazy"></div>
       </div>
 
       <div class="vitrin ters belir">
@@ -418,7 +516,7 @@
       <p>Her araç bir satır: iş emri sayısı, parça, işçilik, dış servis, yakıt, ay içinde yapılan km ya da çalışma saati ve toplam. En çok harcama yapılan araç ve faturası henüz gelmeyen işler ayrıca yazılır. Yatay A4 olarak yazdırılır ya da PDF olarak saklanır.</p>
       <div class="rozet-satir"><span class="rozet">Yakıt dahil</span><span class="rozet">Önceki aylar</span><span class="rozet">Yatay A4 / PDF</span></div>
       </div>
-      <div class="ekran kirp"><img src="./kilavuz/28-aylik-maliyet.webp" width="1280" height="1358" alt="Ay sonu araç maliyet raporu: her araç için parça, işçilik, dış servis, yakıt ve toplam" loading="lazy"></div>
+      <div class="ekran kirp"><img style="--kay:-39.6%" src="./kilavuz/28-aylik-maliyet.webp" width="1280" height="1358" alt="Ay sonu araç maliyet raporu: her araç için parça, işçilik, dış servis, yakıt ve toplam" loading="lazy"></div>
       </div>
       <div class="vitrin belir">
         <div>
@@ -463,7 +561,7 @@
         <div class="belir"><dt>Kaç araç ve kaç kullanıcıyla çalışır?</dt><dd>Araç ve kullanıcı sayısına uygulama tarafından konmuş bir sınır yoktur. Her çalışan kendi e-postası ve PIN'iyle girer.</dd></div>
         <div class="belir"><dt>Ustalarımız teknolojiyle arası iyi değil, kullanabilirler mi?</dt><dd>Ekranlar büyük düğmeli ve iş dilindedir. Km girmek aracı seçip sayıyı yazmaktan ibarettir. Uygulamanın içinde her ekranı resimli anlatan bir kullanım kılavuzu vardır.</dd></div>
         <div class="belir"><dt>Ay sonunda hangi aracın ne kadara mal olduğunu nasıl görürüm?</dt><dd>Servis raporu ekranındaki “Ay sonu: tüm araçlar” sekmesi seçtiğiniz ayın bütün araçlarını tek sayfada gösterir: parça, işçilik, dış servis, yakıt ve toplam. Önceki aylara geçilebilir, rapor yazdırılabilir ya da PDF olarak kaydedilebilir.</dd></div>
-<div class="belir"><dt>Bırakmak istersek verilerimiz ne olur?</dt><dd>Hepsi zaten sizin Google hesabınızdadır. Ayrıca Arşiv indir ile istediğiniz dönemi Excel ve klasörler olarak bilgisayarınıza alabilirsiniz.</dd></div>
+        <div class="belir"><dt>Bırakmak istersek verilerimiz ne olur?</dt><dd>Hepsi zaten sizin Google hesabınızdadır. Ayrıca Arşiv indir ile istediğiniz dönemi Excel ve klasörler olarak bilgisayarınıza alabilirsiniz.</dd></div>
         <div class="belir"><dt>Telefonuma uygulama mağazasından mı indireceğim?</dt><dd>Hayır. Size gönderilen bağlantıyı açıp ana ekrana eklersiniz; Android'de de iPhone'da da uygulama gibi açılır.</dd></div>
         <div class="belir"><dt>Fiyatı nedir?</dt><dd>Filonuzun büyüklüğüne ve ihtiyacınıza göre teklif hazırlıyoruz. Aşağıdan iletişime geçin; canlı tanıtım ücretsizdir.</dd></div>
       </dl>
@@ -498,6 +596,7 @@
     // Kaydırınca bölümler bir kez belirir ("hareketi azalt" açıksa CSS kapatır).
     (function () {
       document.body.classList.remove('js-yok');
+      var az = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var ogeler = document.querySelectorAll('.belir');
       if (!('IntersectionObserver' in window)) { ogeler.forEach(function (o) { o.classList.add('gorundu'); }); return; }
       var g = new IntersectionObserver(function (girdiler) {
@@ -506,7 +605,6 @@
       ogeler.forEach(function (o) { g.observe(o); });
 
       // Slogan: her kelime ekranın ortasındaki çizgiyi geçince koyulaşır (bir kez)
-      var az = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       document.querySelectorAll('[data-slogan]').forEach(function (p) {
         var vurgular = ['her', 'iş,', 'parça', 'lira'];
         p.innerHTML = p.textContent.trim().split(/\s+/).map(function (k) {
@@ -530,6 +628,91 @@
         });
       }, { rootMargin: '-40% 0px -55% 0px' });
       menu.forEach(function (a) { var b = document.querySelector(a.getAttribute('href')); if (b) bg.observe(b); });
+
+      // ===== Animasyonlar (v2) =====
+      // Başlık kelime kelime (ekran okuyucu için metin aynı kalır)
+      var baslik = document.querySelector('.acilis h1');
+      if (baslik && !az) {
+        baslik.setAttribute('aria-label', baslik.textContent.trim());
+        var sira = 0;
+        var sar = function (dugum) {
+          Array.prototype.slice.call(dugum.childNodes).forEach(function (c) {
+            if (c.nodeType === 3) {
+              var parca = document.createDocumentFragment();
+              c.textContent.split(/(\s+)/).forEach(function (k) {
+                if (!k) return;
+                if (/^\s+$/.test(k)) { parca.appendChild(document.createTextNode(k)); return; }
+                var dis = document.createElement('span'); dis.className = 'kk'; dis.setAttribute('aria-hidden', 'true');
+                var ic = document.createElement('span'); ic.className = 'kl'; ic.style.setProperty('--i', sira++); ic.textContent = k;
+                dis.appendChild(ic); parca.appendChild(dis);
+              });
+              dugum.replaceChild(parca, c);
+            } else if (c.nodeType === 1) { sar(c); }
+          });
+        };
+        sar(baslik);
+      }
+
+      // Gruplardaki kartlar sırayla (en çok 6 adım)
+      document.querySelectorAll('.belir').forEach(function (o) {
+        var kardes = Array.prototype.filter.call(o.parentElement.children, function (x) { return x.classList.contains('belir'); });
+        if (kardes.length > 1 && !o.classList.contains('adim') && !o.classList.contains('vitrin')) o.style.setProperty('--gecikme', Math.min(kardes.indexOf(o), 5) * 90 + 'ms');
+      });
+
+      // Sektör kartları
+      var sektor = document.querySelector('.sektorler');
+      if (sektor) {
+        Array.prototype.forEach.call(sektor.children, function (li, i) { li.style.setProperty('--i', i); });
+        var sg = new IntersectionObserver(function (gs) { gs.forEach(function (e) { if (e.isIntersecting) { sektor.classList.add('gorundu'); sg.disconnect(); } }); }, { threshold: 0.2 });
+        sg.observe(sektor);
+      }
+
+      // Kaydırmaya bağlı: ilerleme çubuğu ve adımlar çizgisi (rAF ile, yalnızca transform)
+      var cubuk = document.querySelector('.ilerleme');
+      var cizgi = document.querySelector('.adim-cizgi');
+      var dolgu = cizgi && cizgi.querySelector('i');
+      var adimlar = document.querySelectorAll('#nasil .adim');
+      var yerlestir = function () {
+        if (!cizgi || !adimlar.length) return;
+        var bolum = document.getElementById('nasil');
+        var ilk = adimlar[0].querySelector('.sayi'), son = adimlar[adimlar.length - 1].querySelector('.sayi');
+        var ust = ilk.offsetTop + ilk.offsetHeight / 2, alt = son.offsetTop + son.offsetHeight / 2;
+        // offsetTop .adim'a göre; bölüme göre hesapla
+        ust = ilk.getBoundingClientRect().top - bolum.getBoundingClientRect().top + ilk.offsetHeight / 2;
+        alt = son.getBoundingClientRect().top - bolum.getBoundingClientRect().top + son.offsetHeight / 2;
+        cizgi.style.top = ust + 'px'; cizgi.style.height = Math.max(0, alt - ust) + 'px';
+      };
+      var bekliyor = false;
+      var guncelle = function () {
+        bekliyor = false;
+        var h = document.documentElement;
+        var oran = h.scrollHeight - innerHeight > 0 ? scrollY / (h.scrollHeight - innerHeight) : 0;
+        if (cubuk) cubuk.style.transform = 'scaleX(' + Math.min(1, Math.max(0, oran)) + ')';
+        if (dolgu) {
+          var r = cizgi.getBoundingClientRect();
+          var p = r.height ? (innerHeight * 0.6 - r.top) / r.height : 0;
+          dolgu.style.transform = 'scaleY(' + Math.min(1, Math.max(0, p)) + ')';
+        }
+      };
+      var iste = function () { if (!bekliyor) { bekliyor = true; requestAnimationFrame(guncelle); } };
+      yerlestir(); guncelle();
+      addEventListener('scroll', iste, { passive: true });
+      addEventListener('resize', function () { yerlestir(); iste(); });
+      addEventListener('load', function () { yerlestir(); iste(); });
+
+      // Açılış görseli fareyle hafifçe döner (dokunmatikte ve "hareketi azalt"ta yok)
+      var sahne = document.querySelector('.sahne');
+      if (sahne && !az && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        var acilis = document.querySelector('.acilis');
+        acilis.addEventListener('pointermove', function (e) {
+          var r = sahne.getBoundingClientRect();
+          var x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 1.2)));
+          var y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 1.2)));
+          sahne.style.setProperty('--ry', (x * 6).toFixed(2) + 'deg'); sahne.style.setProperty('--rx', (-y * 4).toFixed(2) + 'deg');
+          sahne.style.setProperty('--px', x.toFixed(3)); sahne.style.setProperty('--py', y.toFixed(3));
+        });
+        acilis.addEventListener('pointerleave', function () { ['--ry', '--rx'].forEach(function (k) { sahne.style.setProperty(k, '0deg'); }); sahne.style.setProperty('--px', 0); sahne.style.setProperty('--py', 0); });
+      }
     })();
   </script>
 </body>
