@@ -56,6 +56,7 @@
     img { display: block; max-width: 100%; height: auto; }
     a { color: inherit; }
     :focus-visible { outline: 2px solid var(--pas-parlak); outline-offset: 3px; border-radius: 4px; }
+    .iletisim :focus-visible, .sorun :focus-visible, .masa-kart.koyu :focus-visible { outline-color: #F2F2F2; }
     .ic { padding-left: var(--kenar); padding-right: var(--kenar); }
     p { text-wrap: pretty; }
     h1, h2, h3 { text-wrap: balance; }
@@ -126,7 +127,7 @@
     /* Büyük slogan: kelimeler kaydırdıkça tek tek koyulaşır */
     .slogan { padding-top: 128px; padding-bottom: 96px; }
     .slogan h2 { margin: 0; max-width: 18em; font-size: clamp(36px, 5.2vw, 60px); line-height: 1.08; letter-spacing: -.035em; font-weight: 600; text-wrap: balance; }
-    .slogan .k { color: rgba(31,33,36,.28); transition: color 500ms var(--egri); }
+    .slogan .k { color: rgba(31,33,36,.5); transition: color 500ms var(--egri); }
     .slogan .k.yandi { color: var(--yazi); }
     .slogan .k.vurgu.yandi { color: var(--pas); }
     @media (prefers-reduced-motion: reduce) { .slogan .k { color: var(--yazi); transition: none; } .slogan .k.vurgu { color: var(--pas); } }
@@ -235,7 +236,7 @@
     /* ===== Animasyonlar (v2) ===== */
     @keyframes yuksel { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
     @keyframes kelimeCik { from { transform: translateY(105%); } to { transform: none; } }
-    @keyframes masaGir { from { opacity: 0; transform: perspective(1600px) rotateY(-26deg) rotateX(12deg) translateY(70px) scale(.92); } to { opacity: 1; transform: perspective(1600px) rotateY(-7deg) rotateX(3deg); } }
+    @keyframes masaGir { from { transform: perspective(1600px) rotateY(-26deg) rotateX(12deg) translateY(70px) scale(.92); } to { transform: perspective(1600px) rotateY(-7deg) rotateX(3deg); } }
     @keyframes telGir { from { opacity: 0; transform: translateY(120px) rotate(6deg); } to { opacity: 1; transform: none; } }
     @keyframes suzul { 0%, 100% { transform: none; } 50% { transform: translateY(-12px) rotate(-1deg); } }
     @keyframes parilti { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(220%) skewX(-18deg); } }
@@ -249,26 +250,31 @@
     .acilis h1 .kk { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
     .acilis h1 .kl { display: inline-block; animation: kelimeCik 900ms var(--egri) both; animation-delay: calc(var(--i) * 70ms + 100ms); }
     .acilis .alt, .acilis .eylemler, .acilis .guvence { animation: yuksel 800ms var(--egri) both; }
-    .acilis .alt { animation-delay: 450ms; } .acilis .eylemler { animation-delay: 560ms; } .acilis .guvence { animation-delay: 650ms; }
-    .acilis .kanit li { animation: yuksel 700ms var(--egri) both; }
-    .acilis .kanit li:nth-child(1) { animation-delay: 720ms; } .acilis .kanit li:nth-child(2) { animation-delay: 790ms; }
-    .acilis .kanit li:nth-child(3) { animation-delay: 860ms; } .acilis .kanit li:nth-child(4) { animation-delay: 930ms; }
+    .acilis .alt, .acilis .eylemler, .acilis .guvence { animation-delay: 450ms; }
+    .acilis .kanit { animation: yuksel 800ms 450ms var(--egri) both; }
 
     /* Açılış görseli: 3B eğimle girer, fareyle hafifçe döner; telefon süzülür */
     .sahne { --rx: 0deg; --ry: 0deg; --px: 0; --py: 0; }
     .sahne .masa { position: relative; transform: perspective(1600px) rotateY(calc(-7deg + var(--ry))) rotateX(calc(3deg + var(--rx)));
-      transition: transform 700ms var(--egri); animation: masaGir 1200ms 150ms var(--egri) backwards; will-change: transform; }
+      transition: transform 700ms var(--egri); animation: masaGir 900ms 60ms var(--egri) backwards; will-change: transform; }
     .sahne .masa::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
       background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-120%) skewX(-18deg);
       animation: parilti 1400ms 1250ms ease-in-out both; }
-    .sahne .tel { animation: telGir 1100ms 550ms var(--egri) backwards, suzul 7s 1.8s ease-in-out infinite;
+    .sahne .tel { animation: telGir 1100ms 550ms var(--egri) backwards;
       translate: calc(var(--px) * -18px) calc(var(--py) * -12px); transition: translate 700ms var(--egri); }
 
     /* Kayan özellik şeridi */
     .serit { overflow: hidden; border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi); background: var(--kart); padding: 18px 0;
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
     .serit-ic { display: flex; width: max-content; animation: kay 46s linear infinite; }
-    .serit:hover .serit-ic { animation-play-state: paused; }
+    .serit { position: relative; }
+    .serit:hover .serit-ic, .serit.durdu .serit-ic { animation-play-state: paused; }
+    .serit-dugme { position: absolute; right: max(12px, calc(var(--kenar) - 40px)); top: 50%; transform: translateY(-50%); z-index: 1;
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .serit-dugme svg { width: 14px; height: 14px; }
+    .serit-dugme .oynat { display: none; } .serit.durdu .serit-dugme .oynat { display: block; } .serit.durdu .serit-dugme .durdur { display: none; }
+    @media (prefers-reduced-motion: reduce) { .serit-dugme { display: none; } }
     .serit span { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: var(--yazi-2); white-space: nowrap; }
     .serit span::after { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--pas); transform: rotate(45deg); opacity: .6; }
 
@@ -311,10 +317,10 @@
     .iletisim { position: relative; overflow: hidden; isolation: isolate; }
     .iletisim::before { content: ''; position: absolute; top: -20%; bottom: -20%; left: -10%; width: calc(120% + 160px); z-index: -1; pointer-events: none; opacity: .5;
       background: repeating-linear-gradient(120deg, transparent 0 60px, rgba(255,255,255,.05) 60px 70px, transparent 70px 120px, rgba(255,255,255,.08) 120px 124px, transparent 124px 160px);
-      animation: seritAk 14s linear infinite; }
+    }
 
     @media (prefers-reduced-motion: reduce) {
-      .acilis h1 .kl, .acilis .alt, .acilis .eylemler, .acilis .guvence, .acilis .kanit li,
+      .acilis h1 .kl, .acilis .alt, .acilis .eylemler, .acilis .guvence, .acilis .kanit,
       .sahne .masa, .sahne .masa::after, .sahne .tel, .serit-ic, .iletisim::before { animation: none !important; }
       .sahne .masa, .sahne .tel { transition: none; translate: none; }
       .sahne .masa::after { display: none; }
@@ -322,6 +328,11 @@
       .dugme::after { display: none; }
       .belir { transition-delay: 0ms; }
     }
+    /* ===== UI/UX denetimi düzeltmeleri ===== */
+    footer a { display: inline-block; padding: 4px 0; }
+    /* Satır uzunluğu: rahat okuma için en çok ~68 karakter */
+    .sss-liste dd, .beton-izgara p, .guven-izgara p, .sorun-liste p, .beton-ust p { max-width: 68ch; }
+    .bolum > .giris { max-width: 34em; }
   </style>
 </head>
 <body class="js-yok">
@@ -366,7 +377,7 @@
     </section>
 
     <!-- Kayan özellik şeridi (süs; aynı bilgi sayfanın içinde yazılı) -->
-    <div class="serit" aria-hidden="true"><div class="serit-ic"><span>Km ve çalışma saati</span><span>Yakıt</span><span>Arıza ve iş emri</span><span>Fotoğraf</span><span>İşçilik</span><span>Parça ve stok</span><span>Dış servis</span><span>Fatura</span><span>Servis raporu</span><span>Ay sonu araç maliyeti</span><span>Arşiv</span><span>Km ve çalışma saati</span><span>Yakıt</span><span>Arıza ve iş emri</span><span>Fotoğraf</span><span>İşçilik</span><span>Parça ve stok</span><span>Dış servis</span><span>Fatura</span><span>Servis raporu</span><span>Ay sonu araç maliyeti</span><span>Arşiv</span></div></div>
+    <div class="serit"><button type="button" class="serit-dugme" aria-label="Kayan yazıyı durdur" aria-pressed="false"><svg class="durdur" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg><svg class="oynat" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/></svg></button><div class="serit-ic" aria-hidden="true"><span>Km ve çalışma saati</span><span>Yakıt</span><span>Arıza ve iş emri</span><span>Fotoğraf</span><span>İşçilik</span><span>Parça ve stok</span><span>Dış servis</span><span>Fatura</span><span>Servis raporu</span><span>Ay sonu araç maliyeti</span><span>Arşiv</span><span>Km ve çalışma saati</span><span>Yakıt</span><span>Arıza ve iş emri</span><span>Fotoğraf</span><span>İşçilik</span><span>Parça ve stok</span><span>Dış servis</span><span>Fatura</span><span>Servis raporu</span><span>Ay sonu araç maliyeti</span><span>Arşiv</span></div></div>
 
     <!-- Tanıdık geldi mi -->
     <section class="sorun ic">
@@ -652,6 +663,14 @@
         };
         sar(baslik);
       }
+
+      // Kayan şerit: düğmeyle durdur / başlat
+      var serit = document.querySelector('.serit');
+      var seritDugme = serit && serit.querySelector('.serit-dugme');
+      if (seritDugme) seritDugme.addEventListener('click', function () {
+        var durdu = serit.classList.toggle('durdu');
+        seritDugme.setAttribute('aria-pressed', String(durdu)); // etiket sabit; durum aria-pressed ile
+      });
 
       // Gruplardaki kartlar sırayla (en çok 6 adım)
       document.querySelectorAll('.belir').forEach(function (o) {
