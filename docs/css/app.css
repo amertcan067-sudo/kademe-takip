@@ -503,6 +503,7 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
 .tablo tbody tr:last-child td { border-bottom: 0; }
 .tablo th { background: var(--renk-kart-2); font-size: 13px; font-weight: 600; color: var(--renk-yazi-2); }
 .tablo td.sayi, .tablo th.sayi { text-align: right; white-space: nowrap; }
+.tablo td.tek-satir { white-space: nowrap; }
 .tablo tbody tr { position: relative; }
 .tablo tr.tiklanir { cursor: pointer; }
 .tablo td a { font-weight: 500; text-decoration: none; }

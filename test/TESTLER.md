@@ -132,10 +132,11 @@ ve kapatma. JavaScript hatası çıkmadı. T27 (sürüm güncelleme şeridi) de 
 
 | # | Adım | Beklenen sonuç | ✓ |
 |---|---|---|---|
-| T44 | O ile Ana menü → **Aylık maliyet raporu** | Bu ay; bütün araçlar tek tabloda, en çok harcanan üstte; altta toplam satırı | ☐ |
+| T44 | O ile Ana menü → **Servis raporu** → **Ay sonu: tüm araçlar** | Bu ay; bütün araçlar tek tabloda, en çok harcanan üstte; altta toplam satırı | ☐ |
 | T45 | Bir aracın satırındaki parça + işçilik, o ay açılan iş emirlerinin maliyet özetleriyle karşılaştır | Aynı | ☐ |
 | T46 | Yakıt sütunu, o ayki yakıt kayıtlarının toplamıyla karşılaştır (E-Tablo **Yakit**) | Aynı (TL ve litre) | ☐ |
 | T47 | ‹ ile önceki aya geç | Rapor o ayınkiyle yenilenir; kaydı olmayan ayda tüm araçlar 0 | ☐ |
 | T48 | **Yazdır / PDF olarak kaydet** | Yatay A4, tek sayfa | ☐ |
 | T49 | K ile aynı işlemi API'den dene (`aylikMaliyet`) | YETKI_YOK; K'nin menüsünde rapor yok | ☐ |
+| T51 | K ve O ile Ana menü / üst menü / ☰ → **Servis raporu** → listede bir iş emrine dokun | Servis raporu açılır; arama plakayla süzer; K'de yalnızca iş emirleri listesi var | ☐ |
 | T50 | O ile bir iş emri → **Servis raporu** → **Ay sonu: tüm araçlar** sekmesi → yazdır | İş emrinin ayının özeti açılır; yazdırınca yalnızca o (yatay A4); **Bu iş emri** sekmesine dönünce servis raporu yerinde. K'de sekme yok | ☐ |

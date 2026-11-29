@@ -765,14 +765,14 @@
     gruplar.push(grup('Takip', [
       kutucuk('#/isemri/liste', 'liste', 'Açık İşler', 'İş emirleri ve durumları', acik || null),
       kutucuk('#/araclar', 'kamyon', 'Araçlar', 'Araç listesi ve geçmişi'),
+      kutucuk('#/raporlar', 'fatura', 'Servis raporu', oy ? 'İş emri raporu ve ay sonu maliyet özeti' : 'İş emirlerinin yazdırılabilir raporu'),
       kutucuk('./kilavuz.html', 'belge', 'Kullanım kılavuzu', 'Her ekran ve düğme adım adım')
     ], 'yesil'));
     if (oy) {
       gruplar.push(grup('Depo ve faturalar', [
         kutucuk('#/parca/alis', 'paket', 'Parça Alışı', 'Faturalı parça girişi'),
         kutucuk('#/stok', 'stok', 'Stok', 'Mevcut stok ve değeri'),
-        kutucuk('#/faturalar', 'fatura', 'Bekleyen Faturalar', 'Dış servis faturaları'),
-        kutucuk('#/rapor-aylik', 'belge', 'Aylık maliyet raporu', 'Tüm araçlar tek sayfada, ay sonu özeti')
+        kutucuk('#/faturalar', 'fatura', 'Bekleyen Faturalar', 'Dış servis faturaları')
       ], 'amber'));
       gruplar.push(grup('Tanımlar', [
         kutucuk('#/arac/yeni', 'kamyon', 'Araç ekle'),
@@ -1520,6 +1520,58 @@
     kap.appendChild(belge);
   }
 
+  /* ---------------- Servis raporları (menüdeki giriş; proje sahibinin isteğiyle eklendi) ---------------- */
+  // Sekmeler: "İş emirleri" (aranabilir liste → servis raporu) ve Ofis/Yönetici için "Ay sonu: tüm araçlar".
+  // Adres: #/raporlar (iş emirleri) · #/raporlar/ay-sonu[/<YYYY-AA>]
+  async function raporlar(kap, param) {
+    const oy = ofisMi();
+    const parcalar = String(param || '').split('/');
+    const aySonu = oy && parcalar[0] === 'ay-sonu';
+    baslik(kap, 'Servis raporu', '#/ana', oy
+      ? 'Bir iş emrinin servis raporunu açın ya da ay sonu bütün araçların maliyet özetine bakın.'
+      : 'Raporunu görmek istediğiniz iş emrine dokunun.');
+
+    if (oy) {
+      const sekme = (metin, hedef, secili) => h('a', {
+        class: 'secenek', role: 'tab', href: hedef, 'aria-selected': String(secili), 'aria-pressed': String(secili),
+        style: 'display:inline-flex;align-items:center;justify-content:center;text-decoration:none'
+      }, metin);
+      kap.appendChild(h('div', { class: 'secenekler rapor-sekmeler', role: 'tablist', 'aria-label': 'Rapor türü', style: 'margin:0 0 16px' },
+        sekme('İş emirleri', '#/raporlar', !aySonu),
+        sekme('Ay sonu: tüm araçlar', '#/raporlar/ay-sonu', aySonu)));
+    }
+
+    if (aySonu) {
+      const ay = /^\d{4}-\d{2}$/.test(parcalar[1] || '') ? parcalar[1] : buAyMetni();
+      await aylikRaporIcerik(kap, ay, (yeni) => { location.hash = '#/raporlar/ay-sonu/' + yeni; }, h('span'));
+      return;
+    }
+
+    // İş emirleri: aranabilir liste; satıra dokununca servis raporu
+    const arama = h('input', { type: 'search', placeholder: 'İş emri no, plaka, araç kodu veya şikâyet ara…', 'aria-label': 'İş emri ara' });
+    kap.appendChild(h('div', { class: 'arac-cubugu' }, h('div', { class: 'ara-kutu' }, S('ara', 18), arama)));
+    const sonuc = h('div');
+    kap.appendChild(sonuc);
+    const liste = await yukle(kap, () => API().cagir('isEmriListe', { kapsam: 'tumu', limit: 200 }));
+    if (!liste || !kap.isConnected) return;
+    if (!liste.length) { sonuc.appendChild(bosMesaj('Henüz iş emri yok.')); return; }
+    const raporaGit = (r) => { location.hash = '#/rapor/' + encodeURIComponent(r.isEmriNo); };
+    const st = suzulenTablo([
+      { baslik: 'İş emri', deger: (r) => h('a', { href: '#/rapor/' + encodeURIComponent(r.isEmriNo) }, r.isEmriNo), sinif: 'tek-satir' },
+      { baslik: 'Araç', deger: (r) => aracGosterim(r.aracId, r.plaka) },
+      { baslik: 'Şikâyet', deger: (r) => (r.sikayet.length > 60 ? r.sikayet.slice(0, 60) + '…' : r.sikayet) },
+      { baslik: 'Durum', deger: (r) => ieDurumRozet(r.durum) },
+      { baslik: 'Açılış', deger: (r) => B.tarih(r.acilisTarihi) },
+      { baslik: '', deger: (r) => h('a', { class: 'btn btn-kucuk', href: '#/rapor/' + encodeURIComponent(r.isEmriNo) }, S('belge', 16), 'Raporu aç'), sinif: 'tek-satir' }
+    ], liste, raporaGit, 'Aramanıza uyan iş emri yok.');
+    sonuc.appendChild(st.kok);
+    const norm = (s) => String(s).replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/\s+/g, '');
+    arama.addEventListener('input', () => {
+      const q = norm(arama.value);
+      st.suz((r) => !q || norm([r.isEmriNo, r.plaka, r.aracId, r.sikayet].join(' ')).includes(q));
+    });
+  }
+
   /* ---------------- Arşiv indir (proje sahibinin isteğiyle eklendi) ---------------- */
   // Seçilen dönemin kayıtlarını (Excel'de açılan CSV), fotoğraflarını ve faturalarını bilgisayara
   // düzenli klasörler hâlinde tek bir ZIP olarak indirir. Google'daki hiçbir şey değişmez/silinmez.
@@ -2264,6 +2316,6 @@
   window.KT_UI = { h, bildir, onayIste, rozet, listeAnimasyonu };
   window.KT_EKRAN = {
     giris, ana, sayac, yakit, isEmriYeni, isEmriListe, isEmriDetay,
-    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv, servisRaporu, aylikRapor
+    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv, servisRaporu, aylikRapor, raporlar
   };
 })();

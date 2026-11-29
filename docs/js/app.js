@@ -19,6 +19,7 @@
     [/^\/isemri\/liste$/, E.isEmriListe],
     [/^\/isemri\/([^/]+)$/, E.isEmriDetay],
     [/^\/rapor\/([^/]+)$/, E.servisRaporu], // servis raporu (proje sahibinin isteği)
+    [/^\/raporlar(?:\/(.+))?$/, E.raporlar], // menüdeki Servis raporu: iş emirleri | ay sonu
     [/^\/araclar$/, E.araclar],
     [/^\/arac\/yeni$/, E.aracYeni],
     [/^\/arac\/([^/]+)$/, E.aracDetay],
@@ -104,9 +105,9 @@
     const oy = d.kullanici.rol === 'Ofis' || d.kullanici.rol === 'Yonetici';
     const baglantilar = [
       ['#/sayac', 'Km/Saat'], ['#/yakit', 'Yakıt'], ['#/isemri/yeni', 'İş Emri Aç'],
-      ['#/isemri/liste', 'İş Emirleri'], ['#/araclar', 'Araçlar']
+      ['#/isemri/liste', 'İş Emirleri'], ['#/araclar', 'Araçlar'], ['#/raporlar', 'Servis raporu']
     ];
-    if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar'], ['#/rapor-aylik', 'Aylık rapor'], ['#/arsiv', 'Arşiv']);
+    if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar'], ['#/arsiv', 'Arşiv']);
     baglantilar.push(['./kilavuz.html', 'Yardım']); // kullanım kılavuzu (herkes)
     const simge = (ad, b) => (window.KT_SIMGE ? window.KT_SIMGE(ad, b) : null);
     const menuDugme = h('button', {
