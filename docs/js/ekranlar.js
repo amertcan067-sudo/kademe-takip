@@ -659,7 +659,7 @@
         h('h1', null, 'Kademe Takip'),
         h('p', null, 'Araç bakım ve onarım takibi')),
       h('div', { class: 'kart' }, f.el),
-      h('p', { class: 'surum-yazi' }, 'Sürüm ' + window.KT_CONFIG.SURUM)));
+      h('p', { class: 'surum-yazi' }, h('a', { href: './kilavuz.html' }, 'Kullanım kılavuzu'), ' · Sürüm ' + window.KT_CONFIG.SURUM)));
     setTimeout(() => kAdi.focus(), 0);
   }
 
@@ -764,7 +764,8 @@
     ]));
     gruplar.push(grup('Takip', [
       kutucuk('#/isemri/liste', 'liste', 'Açık İşler', 'İş emirleri ve durumları', acik || null),
-      kutucuk('#/araclar', 'kamyon', 'Araçlar', 'Araç listesi ve geçmişi')
+      kutucuk('#/araclar', 'kamyon', 'Araçlar', 'Araç listesi ve geçmişi'),
+      kutucuk('./kilavuz.html', 'belge', 'Kullanım kılavuzu', 'Her ekran ve düğme adım adım')
     ], 'yesil'));
     if (oy) {
       gruplar.push(grup('Depo ve faturalar', [

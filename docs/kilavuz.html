@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F2F2F2">
+  <title>Kademe Takip – Kullanım Kılavuzu</title>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="preload" href="./vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./vendor/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(./vendor/fonts/inter-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(./vendor/fonts/inter-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(./vendor/fonts/inter-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(./vendor/fonts/inter-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url(./vendor/fonts/inter-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url(./vendor/fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+
+    :root {
+      --zemin: #ECEDEE; --kart: #fff; --kart-2: #F5F5F5; --cizgi: #DDDCD9;
+      --yazi: #25272A; --yazi-2: #53575C; --soluk: #63676C;
+      --vurgu: #8F3D1A; --vurgu-yazi: #7A3313; --vurgu-soluk: #F2EBE7; --dugme: #2B2E33;
+      --basari: #2E7D4F; --basari-ton: #E6F2EA; --uyari-ton: #FBF1D6; --uyari-yazi: #6E5100; --kritik: #C62828; --kritik-ton: #FDEFED;
+      --bilgi-ton: #E9EFF5;
+      --golge: 0 1px 2px rgba(28,24,20,.06), 0 2px 8px rgba(28,24,20,.05);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 16.5px; line-height: 1.6;
+      color: var(--yazi); background: linear-gradient(180deg, #F2F2F2, #E6E7E8) fixed; -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11'; }
+    ::selection { background: #E4D3C9; }
+    a { color: var(--vurgu-yazi); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; border-radius: 4px; }
+
+    /* Üst çubuk */
+    .ust { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 20px;
+      background: rgba(245,245,245,.82); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
+      border-bottom: 1px solid rgba(201,198,193,.6); }
+    .ust .marka { font-weight: 700; letter-spacing: -.02em; color: var(--yazi); text-decoration: none; font-size: 17px; }
+    .ust .marka span { font-weight: 500; color: var(--soluk); }
+    .ust .geri { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+      border-radius: 10px; background: var(--dugme); color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; box-shadow: 0 3px 0 #121417; white-space: nowrap; }
+    @media (max-width: 599px) { .ust { padding: 0 12px; } .ust .marka span { display: none; } }
+
+    /* Yerleşim */
+    .sayfa { max-width: 1180px; margin: 0 auto; padding: 24px 20px 80px; display: grid; gap: 32px; }
+    @media (min-width: 1024px) { .sayfa { grid-template-columns: 250px minmax(0, 1fr); align-items: start; } }
+
+    /* İçindekiler */
+    .icindekiler { background: var(--kart); border-radius: 14px; box-shadow: var(--golge); padding: 14px 10px; font-size: 14.5px; }
+    .icindekiler summary { font-weight: 700; padding: 4px 8px; cursor: pointer; }
+    .icindekiler ol { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: b; }
+    .icindekiler li { counter-increment: b; }
+    .icindekiler a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 8px; color: var(--yazi-2); text-decoration: none; line-height: 1.35; }
+    .icindekiler a::before { content: counter(b); min-width: 1.4em; color: var(--soluk); font-variant-numeric: tabular-nums; }
+    .icindekiler a:hover { background: var(--vurgu-soluk); color: var(--yazi); }
+    .icindekiler a.aktif { background: var(--vurgu-soluk); color: var(--vurgu-yazi); font-weight: 600; }
+    @media (min-width: 1024px) { .icindekiler { position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow: auto; } }
+
+    /* Başlık alanı */
+    .giris-bolum { background: var(--kart); border-radius: 18px; box-shadow: var(--golge); padding: 28px; margin-bottom: 8px; }
+    .giris-bolum h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 10px; }
+    .giris-bolum p { margin: 0 0 12px; color: var(--yazi-2); max-width: 70ch; }
+    .rol-sec { display: grid; gap: 10px; margin-top: 18px; }
+    @media (min-width: 700px) { .rol-sec { grid-template-columns: repeat(3, 1fr); } }
+    .rol-kart { display: block; padding: 14px 16px; border-radius: 12px; background: var(--kart-2); border: 1px solid var(--cizgi); text-decoration: none; color: var(--yazi); }
+    .rol-kart strong { display: block; }
+    .rol-kart span { font-size: 14px; color: var(--soluk); }
+
+    /* Bölümler */
+    main { min-width: 0; }
+    section.bolum { background: var(--kart); border-radius: 18px; box-shadow: var(--golge); padding: 26px 28px; margin-top: 20px; }
+    @media (max-width: 599px) { section.bolum, .giris-bolum { padding: 20px 16px; border-radius: 14px; } }
+    h2 { font-size: 24px; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; }
+    h2 .no { color: var(--vurgu); font-variant-numeric: tabular-nums; }
+    h3 { font-size: 18px; letter-spacing: -.012em; margin: 26px 0 8px; }
+    .kim { display: inline-flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+    .etiket { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 20px; border: 1px solid; }
+    .e-k { background: #E6E9EE; color: #1F3A5F; border-color: #CBD1DA; }
+    .e-o { background: var(--vurgu-soluk); color: var(--vurgu-yazi); border-color: #E4D3C9; }
+    .e-y { background: var(--basari-ton); color: #23683F; border-color: #C4DDCB; }
+    p, li { max-width: 72ch; }
+    ol.adimlar { padding-left: 0; list-style: none; counter-reset: a; margin: 10px 0 14px; }
+    ol.adimlar > li { counter-increment: a; position: relative; padding-left: 40px; margin-bottom: 10px; }
+    ol.adimlar > li::before { content: counter(a); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+      background: var(--dugme); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+    .tus { display: inline-block; padding: 0 8px; border-radius: 6px; background: var(--dugme); color: #fff; font-weight: 600; font-size: .9em; line-height: 1.6; white-space: nowrap; box-shadow: 0 2px 0 #121417; }
+    .tus.ikincil { background: #fff; color: var(--dugme); border: 1px solid #C9C6C1; box-shadow: none; }
+    .tus.yesil { background: var(--basari); box-shadow: 0 2px 0 #1F5A39; }
+    .tus.kirmizi { background: var(--kritik-ton); color: #A82121; border: 1px solid #F2C9C4; box-shadow: none; }
+    .kutu { border-radius: 12px; padding: 12px 14px; margin: 14px 0; border: 1px solid; }
+    .kutu.ipucu { background: var(--bilgi-ton); border-color: #CFDAE5; color: #1E4566; }
+    .kutu.dikkat { background: var(--uyari-ton); border-color: #EBD69B; color: var(--uyari-yazi); }
+    .kutu.yetki { background: var(--vurgu-soluk); border-color: #E4D3C9; color: var(--vurgu-yazi); }
+    .kutu strong:first-child { display: block; margin-bottom: 2px; }
+
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 15px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+    th { background: var(--kart-2); font-size: 13.5px; color: var(--yazi-2); }
+    .tablo-kap { overflow-x: auto; }
+    td .tus { margin: 1px 0; }
+    .evet { color: var(--basari); font-weight: 700; }
+    .hayir { color: #A8A6A2; }
+
+    /* Görsel + metin yan yana */
+    .ikili { display: grid; gap: 22px; align-items: start; margin-top: 10px; }
+    @media (min-width: 820px) { .ikili { grid-template-columns: minmax(0, 1fr) 300px; } .ikili.ters { grid-template-columns: 300px minmax(0, 1fr); } .ikili.ters > figure { order: -1; } }
+    figure { margin: 0; }
+    figure.telefon { width: 100%; max-width: 300px; justify-self: center; }
+    figure.telefon .ekran { border: 8px solid #1B1D20; border-radius: 30px; overflow: hidden; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+    figure.telefon .ekran.uzun { max-height: 600px; overflow-y: auto; scrollbar-width: thin; }
+    figure.telefon img { display: block; width: 100%; height: auto; }
+    figure.masaustu { margin: 14px 0; }
+    figure.masaustu .ekran { border-radius: 12px; overflow: hidden; border: 1px solid var(--cizgi); box-shadow: 0 8px 24px rgba(0,0,0,.10); }
+    figure.masaustu .ekran.uzun { max-height: 680px; overflow-y: auto; }
+    figure.masaustu img { display: block; width: 100%; height: auto; }
+    figcaption { font-size: 13.5px; color: var(--soluk); margin-top: 8px; text-align: center; }
+
+    /* Durum akışı */
+    .akis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 12px 0 6px; font-size: 14px; }
+    .akis .d { padding: 3px 10px; border-radius: 999px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+    .akis .ok { color: var(--soluk); }
+    .d-acik { background: var(--vurgu-soluk); color: var(--vurgu-yazi); border-color: #E4D3C9; }
+    .d-uyari { background: var(--uyari-ton); color: var(--uyari-yazi); border-color: #EBD69B; }
+    .d-dis { background: #E6E9EE; color: #1F3A5F; border-color: #CBD1DA; }
+    .d-ok { background: var(--basari-ton); color: #23683F; border-color: #C4DDCB; }
+    .d-gri { background: var(--kart-2); color: var(--soluk); border-color: var(--cizgi); }
+
+    dl.sss dt { font-weight: 700; margin-top: 16px; }
+    dl.sss dd { margin: 4px 0 0; color: var(--yazi-2); max-width: 72ch; }
+
+    .yukari { display: inline-block; margin-top: 14px; font-size: 14px; }
+    footer { text-align: center; color: var(--soluk); font-size: 13.5px; padding: 10px 20px 40px; }
+
+    @media print {
+      .ust, .icindekiler, .yukari { display: none !important; }
+      body { background: #fff; font-size: 11pt; }
+      .sayfa { display: block; padding: 0; }
+      section.bolum, .giris-bolum { box-shadow: none; border: 1px solid #ddd; break-inside: auto; }
+      figure { break-inside: avoid; }
+      figure.telefon .ekran.uzun, figure.masaustu .ekran.uzun { max-height: none; overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <header class="ust">
+    <a class="marka" href="#basa">Kademe Takip <span>· Kullanım Kılavuzu</span></a>
+    <a class="geri" href="./#/ana">Uygulamaya dön</a>
+  </header>
+
+  <div class="sayfa" id="basa">
+    <nav class="icindekiler" aria-label="İçindekiler">
+      <details id="icindekiler-ac" open>
+        <summary>İçindekiler</summary>
+        <ol>
+          <li><a href="#giris">Giriş yapmak</a></li>
+          <li><a href="#telefon">Telefona kurmak</a></li>
+          <li><a href="#roller">Kim ne yapabilir?</a></li>
+          <li><a href="#ana-menu">Ana menü ve üst menü</a></li>
+          <li><a href="#sayac">Km / Saat Gir</a></li>
+          <li><a href="#yakit">Yakıt Gir</a></li>
+          <li><a href="#is-emri-ac">İş Emri Aç</a></li>
+          <li><a href="#is-emirleri">İş Emirleri listesi</a></li>
+          <li><a href="#is-emri">İş emri sayfası</a></li>
+          <li><a href="#durumlar">İş emri durumları</a></li>
+          <li><a href="#rapor">Servis raporu</a></li>
+          <li><a href="#araclar">Araçlar</a></li>
+          <li><a href="#stok">Stok, parça ve firma</a></li>
+          <li><a href="#faturalar">Bekleyen Faturalar</a></li>
+          <li><a href="#arsiv">Arşiv indir</a></li>
+          <li><a href="#ortak">Her ekranda ortak şeyler</a></li>
+          <li><a href="#sss">Sık sorulanlar</a></li>
+        </ol>
+      </details>
+    </nav>
+
+    <main>
+      <div class="giris-bolum">
+        <h1>Kademe Takip nasıl kullanılır?</h1>
+        <p>Kademe Takip; araçların <strong>km ve çalışma saatlerini</strong>, <strong>yakıtını</strong>, <strong>arıza ve bakım işlerini</strong>, kullanılan <strong>parçaları</strong>, <strong>dış servisleri</strong> ve <strong>faturaları</strong> tek yerde tutar. Telefondan da bilgisayardan da aynı şekilde çalışır.</p>
+        <p>Bu sayfa her ekranı ve her düğmeyi sırayla anlatır. Tümünü okumanız gerekmez; işinize göre başlayın:</p>
+        <div class="rol-sec">
+          <a class="rol-kart" href="#sayac"><strong>Kademedeyim</strong><span>Km/saat, yakıt, iş emri, teşhis, işçilik → bölüm 5–11</span></a>
+          <a class="rol-kart" href="#stok"><strong>Ofisteyim</strong><span>Yukarıdakiler + stok, parça, faturalar, maliyet, arşiv → hepsi</span></a>
+          <a class="rol-kart" href="#sss"><strong>Bir sorun var</strong><span>Giriş yapamıyorum, kaydedemiyorum… → Sık sorulanlar</span></a>
+        </div>
+      </div>
+
+      <!-- 1 -->
+      <section class="bolum" id="giris">
+        <h2><span class="no">1</span> Giriş yapmak</h2>
+        <div class="ikili">
+          <div>
+            <ol class="adimlar">
+              <li>Uygulamanın adresini açın (yöneticiniz size bağlantıyı gönderir).</li>
+              <li><strong>Kullanıcı adı (e-posta)</strong> kutusuna size tanımlanan e-posta adresini yazın.</li>
+              <li><strong>PIN</strong> kutusuna 4–6 haneli şifrenizi yazın.</li>
+              <li><span class="tus">Giriş</span> düğmesine basın. Ana menü açılır.</li>
+            </ol>
+            <div class="kutu ipucu"><strong>Bir kere girmeniz yeter</strong>Aynı telefonda 30 gün boyunca tekrar giriş istemez. <a href="#ortak">Çıkış</a> yaparsanız yeniden PIN sorulur.</div>
+            <div class="kutu dikkat"><strong>5 kez yanlış PIN</strong>Arka arkaya 5 yanlış PIN girilirse o kullanıcı <strong>15 dakika</strong> kilitlenir. 15 dakika bekleyin, kendiliğinden açılır. PIN'inizi unuttuysanız yöneticinize sorun.</div>
+          </div>
+          <figure class="telefon"><div class="ekran"><img src="./kilavuz/01-giris.webp" width="780" height="1688" alt="Giriş ekranı: kullanıcı adı, PIN ve Giriş düğmesi" loading="lazy"></div><figcaption>Giriş ekranı</figcaption></figure>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="bolum" id="telefon">
+        <h2><span class="no">2</span> Telefona kurmak (bir kere)</h2>
+        <p>Uygulamayı ana ekrana eklerseniz normal bir uygulama gibi simgesine dokunarak açarsınız. Tarayıcı adres çubuğu da görünmez.</p>
+        <h3>Android (Chrome)</h3>
+        <ol class="adimlar">
+          <li>Ana menünün üstünde <span class="tus ikincil">Uygulamayı yükle</span> kartı varsa ona dokunun ve <strong>Yükle</strong> deyin.</li>
+          <li>Kart görünmüyorsa: Chrome'un sağ üstündeki <strong>⋮</strong> menüsü → <strong>Ana ekrana ekle</strong> (veya <strong>Uygulamayı yükle</strong>).</li>
+        </ol>
+        <h3>iPhone (Safari)</h3>
+        <ol class="adimlar">
+          <li>Adresi <strong>Safari</strong> ile açın.</li>
+          <li>Alttaki <strong>Paylaş</strong> düğmesine (yukarı ok olan kare) dokunun.</li>
+          <li><strong>Ana Ekrana Ekle</strong> → <strong>Ekle</strong>.</li>
+        </ol>
+      </section>
+
+      <!-- 3 -->
+      <section class="bolum" id="roller">
+        <h2><span class="no">3</span> Kim ne yapabilir?</h2>
+        <p>Her kullanıcının bir <strong>rolü</strong> vardır. Göremediğiniz bir menü varsa rolünüzde o yetki yok demektir.</p>
+        <div class="tablo-kap"><table>
+          <thead><tr><th>İş</th><th><span class="etiket e-k">Kademe sorumlusu</span></th><th><span class="etiket e-o">Ofis</span></th><th><span class="etiket e-y">Yönetici</span></th></tr></thead>
+          <tbody>
+            <tr><td>Km/saat ve yakıt girmek</td><td class="evet">✓</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>İş emri açmak, teşhis ve yapılan işlem yazmak, işçilik eklemek</td><td class="evet">✓</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>Aracı dış servise göndermek, dönüşünü kaydetmek</td><td class="evet">✓</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>Araç eklemek, servis raporu almak</td><td class="evet">✓</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td><strong>Tutarları, fiyatları ve maliyetleri görmek</strong></td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>Parçayı iş emrine çıkmak, stok, parça alışı, parça/firma eklemek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>Fatura bilgisi girmek, fatura dosyası yüklemek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>İş emrini kapatmak, araç bilgilerini düzenlemek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>Arşiv indirmek</td><td class="hayir">—</td><td class="evet">✓</td><td class="evet">✓</td></tr>
+            <tr><td>İş emrini <strong>iptal</strong> etmek</td><td class="hayir">—</td><td class="hayir">—</td><td class="evet">✓</td></tr>
+          </tbody>
+        </table></div>
+        <div class="kutu ipucu"><strong>Kademe sorumlusu neden fiyat görmüyor?</strong>Bu bilinçli bir kuraldır: parça fiyatları, işçilik ücretleri ve toplam maliyetler yalnızca ofiste görünür. Kademe sorumlusu aynı ekranları tutarlar olmadan görür.</div>
+      </section>
+
+      <!-- 4 -->
+      <section class="bolum" id="ana-menu">
+        <h2><span class="no">4</span> Ana menü ve üst menü</h2>
+        <div class="ikili">
+          <div>
+            <p>Giriş yapınca açılan ekrandır. Yukarıdan aşağıya:</p>
+            <ul>
+              <li><strong>Tarih ve selam</strong>: “29 Kasım Pazar · Günaydın, Adınız”.</li>
+              <li><strong>Üç özet kartı</strong>: rakama dokununca ilgili listeye gider.
+                <ul>
+                  <li><strong>açık iş emri</strong>: kapanmamış işlerin sayısı → İş emirleri listesi.</li>
+                  <li><strong>dış serviste</strong>: şu an dış servisteki araç sayısı.</li>
+                  <li>Ofiste <strong>kritik stok</strong> (kırmızı kart): stoğu minimumun altına düşmüş parça sayısı. Kritik parça varsa köşede <span style="color:var(--kritik)">●</span> yanıp söner. Kademede bunun yerine <strong>araç kademede</strong> görünür.</li>
+                </ul>
+              </li>
+              <li><strong>Menü kartları</strong>, gruplar hâlinde:
+                <ul>
+                  <li><strong>Kayıt</strong>: Km/Saat Gir, Yakıt Gir, İş Emri Aç (en sık kullanılanlar).</li>
+                  <li><strong>Takip</strong>: Açık İşler (yanında sayı), Araçlar, Kullanım kılavuzu.</li>
+                  <li><strong>Depo ve faturalar</strong> <span class="etiket e-o">Ofis</span>: Parça Alışı, Stok, Bekleyen Faturalar.</li>
+                  <li><strong>Tanımlar</strong> <span class="etiket e-o">Ofis</span>: Araç ekle, Parça ekle, Firma ekle, Arşiv indir.</li>
+                </ul>
+              </li>
+            </ul>
+            <h3>Üst menü</h3>
+            <p><strong>Bilgisayarda</strong> ekranın üstünde bütün sayfalar yan yana durur; bulunduğunuz sayfanın altında turuncu bir çizgi vardır. Sağda adınız ve <span class="tus ikincil">Çıkış</span> düğmesi bulunur.</p>
+            <p><strong>Telefonda</strong> sağ üstteki <strong>☰</strong> düğmesine dokunun: adınız ve sayfaların listesi açılır. Bir sayfaya dokununca liste kapanır.</p>
+            <p>Logoya (<strong>Kademe Takip</strong> yazısına) dokunmak her zaman ana menüye döndürür.</p>
+          </div>
+          <figure class="telefon"><div class="ekran uzun"><img src="./kilavuz/02-ana-menu-kademe.webp" width="780" height="2106" alt="Telefonda ana menü: tarih, selam, özet kartları ve menü kartları" loading="lazy"></div><figcaption>Telefonda ana menü (kaydırarak bakın)</figcaption></figure>
+        </div>
+        <figure class="masaustu"><div class="ekran"><img src="./kilavuz/20-ana-menu-ofis.webp" width="1280" height="860" alt="Bilgisayarda ofis kullanıcısının ana menüsü ve üst menü" loading="lazy"></div><figcaption>Bilgisayarda ofis kullanıcısının ana menüsü; üstte sayfalar, sağda Çıkış</figcaption></figure>
+        <div class="ikili ters">
+          <figure class="telefon"><div class="ekran"><img src="./kilavuz/03-menu-paneli.webp" width="780" height="1688" alt="Telefonda ☰ menüsü açık" loading="lazy"></div><figcaption>Telefonda ☰ menüsü</figcaption></figure>
+          <div><p>☰ menüsünde gördüğünüz sayfalar rolünüze göre değişir. Örneğin kademe sorumlusu <em>Stok</em> ve <em>Faturalar</em> sayfalarını görmez.</p></div>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section class="bolum" id="sayac">
+        <h2><span class="no">5</span> Km / Saat Gir</h2>
+        <div class="kim"><span class="etiket e-k">Kademe</span><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
+        <div class="ikili">
+          <div>
+            <p>Aracın kilometre sayacını veya çalışma saatini kaydeder.</p>
+            <ol class="adimlar">
+              <li><strong>Araç</strong> kutusuna aracın kodunu veya plakasını yazmaya başlayın (ör. <em>TM-01</em> veya <em>67 AB</em>). Açılan listeden aracı seçin.</li>
+              <li>Mavi kutuda aracın <strong>son kaydedilen değeri</strong> ve tarihi görünür.</li>
+              <li>Aracın sayaç türüne göre <strong>Km</strong>, <strong>Saat</strong> ya da ikisi birden sorulur. Yeni değeri yazın.</li>
+              <li><span class="tus">Kaydet</span>. Düğme kısa süre <span class="tus yesil">✓ Kaydet</span> olur ve altta “Sayaç kaydedildi.” yazar.</li>
+            </ol>
+          </div>
+          <figure class="telefon"><div class="ekran"><img src="./kilavuz/04-km-saat-gir.webp" width="780" height="1688" alt="Km / Saat Gir ekranı: araç seçilmiş, son değer ve km kutusu" loading="lazy"></div><figcaption>Araç seçildi, yeni km yazıldı</figcaption></figure>
+        </div>
+        <h3>Karşınıza çıkabilecek iki uyarı</h3>
+        <div class="ikili ters">
+          <figure class="telefon"><div class="ekran"><img src="./kilavuz/05-onay-penceresi.webp" width="780" height="1688" alt="Büyük artış uyarısı: Değer doğru mu? Vazgeç / Evet, doğru" loading="lazy"></div><figcaption>Büyük artışta onay sorulur</figcaption></figure>
+          <div>
+            <p><strong>“Son kayda göre … km artış var. Değer doğru mu?”</strong><br>Girdiğiniz değer son kayıttan <strong>3.000 km</strong> (veya <strong>200 saat</strong>) fazlaysa yazım hatası olmasın diye sorulur. Doğruysa <span class="tus">Evet, doğru</span>, yanlışsa <span class="tus ikincil">Vazgeç</span> deyip düzeltin.</p>
+            <p><strong>“Girilen km aracın son km'sinden düşük olamaz.”</strong><br>Sayaç geriye gidemez; kutu kırmızı olur ve hafifçe sallanır. Değeri kontrol edin.</p>
+          </div>
+        </div>
+        <figure class="telefon" style="margin:6px auto 0"><div class="ekran"><img src="./kilavuz/06-hatali-deger.webp" width="780" height="1688" alt="Hatalı değer: girilen km son km'den düşük olamaz" loading="lazy"></div><figcaption>Düşük değer reddedilir</figcaption></figure>
+      </section>
+
+      <!-- 6 -->
+      <section class="bolum" id="yakit">
+        <h2><span class="no">6</span> Yakıt Gir</h2>
+        <div class="kim"><span class="etiket e-k">Kademe</span><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
+        <div class="ikili">
+          <div>
+            <ol class="adimlar">
+              <li><strong>Araç</strong>: kod veya plaka yazıp listeden seçin.</li>
+              <li><strong>Litre</strong>: alınan yakıt miktarı (ör. 120 veya 85,5).</li>
+              <li><strong>Tutar (KDV hariç, TL)</strong>: fişteki KDV hariç tutar.</li>
+              <li><strong>Km / Saat (isteğe bağlı)</strong>: yazarsanız aracın sayacı da güncellenir; ayrıca Km/Saat girmeniz gerekmez.</li>
+              <li><span class="tus">Kaydet</span>. Kutular temizlenir; bir sonraki yakıtı hemen girebilirsiniz.</li>
+            </ol>
+            <div class="kutu ipucu"><strong>Sayıları nasıl yazmalı?</strong>Ondalık için virgül kullanın: <em>85,5</em>. Binlik ayırıcı yazmanız gerekmez: <em>5280</em> veya <em>5.280</em> ikisi de olur.</div>
+          </div>
+          <figure class="telefon"><div class="ekran"><img src="./kilavuz/07-yakit-gir.webp" width="780" height="1688" alt="Yakıt Gir ekranı" loading="lazy"></div><figcaption>Yakıt Gir</figcaption></figure>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section class="bolum" id="is-emri-ac">
+        <h2><span class="no">7</span> İş Emri Aç</h2>
+        <div class="kim"><span class="etiket e-k">Kademe</span><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
+        <div class="ikili">
+          <div>
+            <p>Bir araç arıza, bakım veya hasar için kademeye girdiğinde <strong>iş emri</strong> açılır. Aracın o işle ilgili her şeyi (teşhis, işçilik, parça, dış servis, maliyet) bu iş emrine yazılır.</p>
+            <ol class="adimlar">
+              <li><strong>Araç</strong>: kod veya plaka yazıp seçin.</li>
+              <li><strong>Tür</strong>: Arıza onarımı, Periyodik bakım, Hasar/kaza, Revizyon veya Diğer.</li>
+              <li><strong>Öncelik</strong>: <span class="tus ikincil">Normal</span> ya da <span class="tus ikincil">Acil (araç çalışamaz)</span>. Acil işler listede en üstte ve kırmızı “Acil” etiketiyle görünür.</li>
+              <li><strong>Şikâyet</strong>: şoförün ya da sizin gördüğünüz sorun. Ör. “Tambur dönmüyor, hidrolikten yağ kaçağı var”.</li>
+              <li><strong>Araç şoförü</strong> (isteğe bağlı): aracı kullanan kişinin adı. Servis raporunda görünür; sonradan da yazılabilir.</li>
+              <li><strong>Fotoğraf</strong> (isteğe bağlı, en çok 3): <span class="tus ikincil">📷 Fotoğraf ekle</span> telefonun kamerasını açar. Yanlış fotoğrafı köşesindeki <strong>×</strong> ile kaldırın.</li>
+              <li><span class="tus">İş emrini aç</span>. İşe bir numara verilir (ör. <strong>IE-2026-0007</strong>) ve iş emrinin sayfası açılır.</li>
+            </ol>
+            <div class="kutu ipucu"><strong>Otomatik olan</strong>İş emri açılınca aracın durumu <strong>Kademede</strong> olur.</div>
+          </div>
+          <figure class="telefon"><div class="ekran uzun"><img src="./kilavuz/08-is-emri-ac.webp" width="780" height="1992" alt="İş Emri Aç formu" loading="lazy"></div><figcaption>İş Emri Aç (kaydırarak bakın)</figcaption></figure>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section class="bolum" id="is-emirleri">
+        <h2><span class="no">8</span> İş Emirleri listesi</h2>
+        <div class="ikili">
+          <div>
+            <p>Ana menüde <strong>Açık İşler</strong> veya üst menüde <strong>İş Emirleri</strong>.</p>
+            <ul>
+              <li>Üstteki <span class="tus ikincil">Açık</span> / <span class="tus ikincil">Tümü</span> düğmeleri: yalnızca devam eden işler ya da kapanmış ve iptal edilenler dahil hepsi.</li>
+              <li><span class="tus">+ İş emri aç</span>: yeni iş emri.</li>
+              <li>Her satırda (telefonda her kartta) no, araç plakası, şikâyet, <strong>durum</strong> ve açılış tarihi vardır. <strong>Acil</strong> işler en üsttedir.</li>
+              <li>Bir satıra/karta <strong>dokunun</strong> → o iş emrinin sayfası açılır.</li>
+            </ul>
+          </div>
+          <figure class="telefon"><div class="ekran uzun"><img src="./kilavuz/09-is-emirleri-liste.webp" width="780" height="2874" alt="İş Emirleri listesi" loading="lazy"></div><figcaption>İş Emirleri (kaydırarak bakın)</figcaption></figure>
+        </div>
+      </section>
+
+      <!-- 9 -->
+      <section class="bolum" id="is-emri">
+        <h2><span class="no">9</span> İş emri sayfası</h2>
+        <p>Bir işle ilgili her şey burada yapılır. Sayfa bölümlere ayrılmıştır; bilgisayarda solda iş bölümleri, sağda maliyet ve kapatma durur. Telefonda hepsi alt alta sıralanır.</p>
+        <figure class="masaustu"><div class="ekran uzun"><img src="./kilavuz/21-is-emri-ofis.webp" width="1280" height="2359" alt="Bilgisayarda ofis kullanıcısının iş emri sayfası" loading="lazy"></div><figcaption>Ofisin gördüğü iş emri sayfası (kaydırarak bakın)</figcaption></figure>
+
+        <h3>Üst kısım</h3>
+        <ul>
+          <li><span class="tus ikincil">📄 Servis raporu</span>: bu işin yazdırılabilir raporunu açar. <a href="#rapor">Bölüm 11</a></li>
+          <li><strong>Bilgi kartı</strong>: durum etiketi (ve varsa “Acil”), araç (dokununca aracın sayfası açılır), tür, açılış tarihi ve açan kişi, şikâyet, şoför. Kapanmışsa kapanış tarihi ve kapanış km/saati.</li>
+          <li><strong>Fotoğraflar</strong>: iş emri açılırken çekilenler. Dokununca büyük açılır.</li>
+        </ul>
+
+        <h3>Teşhis, yapılan işlem ve durum</h3>
+        <div class="ikili">
+          <div>
+            <ul>
+              <li><strong>Teşhis</strong>: sorunun ne olduğu. Ör. “Hidrolik pompa contası kaçırıyor”.</li>
+              <li><strong>Yapılan işlem</strong>: tamirde ne yapıldığı. Ör. “Conta ve keçeler değiştirildi, sızdırmazlık testi yapıldı”. <strong>Servis raporunda</strong> görünür.</li>
+              <li><strong>Araç şoförü</strong>: aracı kullanan kişi.</li>
+              <li><span class="tus ikincil">Kaydet</span>: üç kutuyu birlikte kaydeder. Teşhis ilk kez yazılınca iş emri kendiliğinden <strong>Teşhiste</strong> olur.</li>
+            </ul>
+            <p>Altındaki <strong>durum düğmeleri</strong> işin nerede olduğunu değiştirir. O an hangi adımlara geçilebiliyorsa yalnızca onlar görünür:</p>
+            <ul>
+              <li><span class="tus ikincil">Parça bekliyor ›</span>: parça bekleniyor, iş durdu.</li>
+              <li><span class="tus ikincil">Onarımda ›</span>: tamire başlandı veya devam ediyor.</li>
+              <li><span class="tus yesil">Tamamlandı ›</span>: tamir bitti. <strong>Önce “Yapılan işlem” yazılıp kaydedilmiş olmalı</strong>; yoksa kutu kırmızı olur ve “Tamamlandı demeden önce yapılan işlemi yazıp Kaydet'e basın” uyarısı çıkar.</li>
+              <li><span class="tus kirmizi">İptal ›</span> <span class="etiket e-y">Yönetici</span>: yanlış açılan iş emrini iptal eder. Onay sorulur, geri alınamaz.</li>
+            </ul>
+          </div>
+          <figure class="telefon"><div class="ekran uzun"><img src="./kilavuz/10-is-emri-kademe.webp" width="780" height="4192" alt="Telefonda kademe sorumlusunun iş emri sayfası" loading="lazy"></div><figcaption>Kademe sorumlusunun iş emri sayfası: tutar yok (kaydırarak bakın)</figcaption></figure>
+        </div>
+
+        <h3>İşçilik</h3>
+        <ul>
+          <li>Tabloda bu işe girilen işçilikler: tarih, çalışan, saat (ofiste tutar da).</li>
+          <li><strong>Saat</strong>: harcanan süre, çeyrek saat adımlarla (0,25 – 24). Ör. 1,5 = bir buçuk saat.</li>
+          <li><strong>Tarih</strong>: bugünün tarihi hazır gelir; gerekirse değiştirin (ileri tarih olmaz).</li>
+          <li><span class="tus ikincil">İşçilik ekle</span>. <strong>Çalışan</strong> olarak giriş yapan kişinin adı yazılır; servis raporunda “Tamiri yapan” olarak bu adlar çıkar. Bu yüzden herkes kendi işçiliğini kendi hesabıyla girmelidir.</li>
+        </ul>
+
+        <h3>Parçalar <span class="etiket e-o">Ofis</span></h3>
+        <ul>
+          <li>Tabloda bu işe çıkılan parçalar: tarih, parça, miktar, birim maliyet, tutar.</li>
+          <li><strong>Parça</strong>: kod veya ad yazıp seçin; mavi kutuda <strong>mevcut stok</strong> görünür.</li>
+          <li><strong>Miktar</strong> → <span class="tus ikincil">Parça çıkışı yap</span>. Stoktan düşülür, tutarı iş emrine eklenir. Stok yetmiyorsa “Stok yetersiz” uyarısı çıkar.</li>
+          <li>Kademe sorumlusu bu bölümü göremez; çıkılmış parçalar varsa yalnızca listesini (fiyatsız) görür.</li>
+        </ul>
+
+        <h3>Dış servis</h3>
+        <ol class="adimlar">
+          <li>Araç sanayiye/yetkili servise gidecekse: <strong>› Dış servise gönder</strong> yazısına dokunun, <strong>Firma</strong> seçin ve <strong>Yapılacak iş</strong>'i yazın → <span class="tus ikincil">Dış servise gönder</span>. İş emri ve araç <strong>Dış serviste</strong> olur.</li>
+          <li>Araç dönünce, dış servis kartının içindeki <strong>› Dönüş kaydet</strong>: dönüş tarihi ve varsa fatura fotoğrafı/PDF'i → <span class="tus ikincil">Dönüşü kaydet</span>. İş emri <strong>Onarımda</strong>, araç <strong>Kademede</strong> olur.</li>
+          <li><span class="etiket e-o">Ofis</span> <strong>› Fatura bilgisi gir</strong>: fatura no, fatura tarihi, KDV hariç tutar, KDV oranı (ve isteğe bağlı dosya) → <span class="tus ikincil">Fatura bilgisini kaydet</span>. KDV ve genel toplam kendiliğinden hesaplanır. Yüklenmiş fatura <span class="tus ikincil">Faturayı gör</span> ile açılır.</li>
+        </ol>
+
+        <h3>Maliyet özeti <span class="etiket e-o">Ofis</span></h3>
+        <p>Parça + İşçilik + Dış servis (KDV hariç) = <strong>Toplam</strong>. İş emri açıkken “şu ana kadarki” tutardır; kapatılınca sabitlenir.</p>
+
+        <h3>İş emrini kapat <span class="etiket e-o">Ofis</span></h3>
+        <ol class="adimlar">
+          <li>İş emri <strong>Tamamlandı</strong> durumunda olmalı.</li>
+          <li>Varsa dış servis kayıtlarının <strong>dönüşü ve fatura bilgisi</strong> girilmiş olmalı.</li>
+          <li>Aracın <strong>güncel km</strong> ve/veya <strong>saat</strong> değerini yazın (mavi kutuda son değer görünür).</li>
+          <li><span class="tus">İş emrini kapat</span> → “kapatılacak ve maliyeti sabitlenecek” onayına <span class="tus kirmizi">Kapat</span>.</li>
+        </ol>
+        <p>Kapanınca kısa bir <strong>konfeti</strong> çıkar 🎉, maliyet sabitlenir ve araç (başka açık işi yoksa) <strong>Aktif</strong> olur.</p>
+        <div class="kutu dikkat"><strong>Kapanmış iş emri değiştirilemez</strong>Kapalı veya iptal edilmiş iş emrine teşhis, işçilik, parça yazılamaz. Kapatmadan önce her şeyin girildiğinden emin olun.</div>
+      </section>
+
+      <!-- 10 -->
+      <section class="bolum" id="durumlar">
+        <h2><span class="no">10</span> İş emri durumları</h2>
+        <p>Bir iş emri genellikle şu sırayla ilerler:</p>
+        <div class="akis" aria-label="Durum sırası">
+          <span class="d d-acik">Açık</span><span class="ok">→</span><span class="d d-uyari">Teşhiste</span><span class="ok">→</span>
+          <span class="d d-uyari">Parça bekliyor</span><span class="ok">⇄</span><span class="d d-acik">Onarımda</span><span class="ok">→</span>
+          <span class="d d-ok">Tamamlandı</span><span class="ok">→</span><span class="d d-gri">Kapatıldı</span>
+        </div>
+        <div class="tablo-kap"><table>
+          <thead><tr><th>Durum</th><th>Anlamı</th><th>Buradan nereye gidilir</th></tr></thead>
+          <tbody>
+            <tr><td><span class="d d-acik" style="padding:1px 8px;border-radius:99px;border:1px solid">Açık</span></td><td>İş emri yeni açıldı.</td><td>Teşhiste, Parça bekliyor, Onarımda (Yönetici: İptal)</td></tr>
+            <tr><td><span class="d d-uyari" style="padding:1px 8px;border-radius:99px;border:1px solid">Teşhiste</span></td><td>Sorun araştırılıyor. Teşhis yazılınca kendiliğinden olur.</td><td>Parça bekliyor, Onarımda</td></tr>
+            <tr><td><span class="d d-uyari" style="padding:1px 8px;border-radius:99px;border:1px solid">Parça bekliyor</span></td><td>Parça gelmesi bekleniyor.</td><td>Onarımda</td></tr>
+            <tr><td><span class="d d-acik" style="padding:1px 8px;border-radius:99px;border:1px solid">Onarımda</span></td><td>Tamir yapılıyor.</td><td>Parça bekliyor, Tamamlandı</td></tr>
+            <tr><td><span class="d d-dis" style="padding:1px 8px;border-radius:99px;border:1px solid">Dış serviste</span></td><td>Araç dış servise gönderildi.</td><td>Dönüş kaydedilince kendiliğinden Onarımda</td></tr>
+            <tr><td><span class="d d-ok" style="padding:1px 8px;border-radius:99px;border:1px solid">Tamamlandı</span></td><td>Tamir bitti, kapatılmayı bekliyor.</td><td>Ofis kapatır. Yanlışlıkla basıldıysa Onarımda'ya geri alınabilir.</td></tr>
+            <tr><td><span class="d d-gri" style="padding:1px 8px;border-radius:99px;border:1px solid">Kapatıldı</span></td><td>Maliyet sabitlendi; değiştirilemez.</td><td>—</td></tr>
+            <tr><td><span class="d" style="padding:1px 8px;border-radius:99px;border:1px solid #F2C9C4;background:var(--kritik-ton);color:#A82121">İptal</span></td><td>Yanlış açılan iş emri (yalnızca Yönetici).</td><td>—</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- 11 -->
+      <section class="bolum" id="rapor">
+        <h2><span class="no">11</span> Servis raporu</h2>
+        <div class="kim"><span class="etiket e-k">Kademe</span><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
+        <p>İş emri sayfasının üstündeki <span class="tus ikincil">📄 Servis raporu</span> düğmesi, o işin tek sayfalık raporunu açar.</p>
+        <ul>
+          <li><strong>İçinde</strong>: plaka, araç türü, iş türü, öncelik, <strong>araç şoförü</strong>, <strong>tamiri yapan</strong>, açılış/kapanış, kapanış sayacı, şikâyet, teşhis, <strong>yapılan işlem</strong>, işçilik süreleri, kullanılan parçalar, dış servis, ofiste <strong>maliyet</strong> ve altta üç imza alanı (Araç şoförü · Tamiri yapan · Onaylayan).</li>
+          <li><span class="tus">Yazdır / PDF olarak kaydet</span>: yazdırma penceresini açar. Yazıcıyı seçin ya da <strong>Hedef: PDF olarak kaydet</strong> deyin. Rapor tek A4 sayfadır; menüler kâğıda çıkmaz.</li>
+          <li><strong>‹ İş emrine dön</strong>: iş emri sayfasına geri götürür.</li>
+          <li>Kademe sorumlusunun raporunda <strong>hiçbir tutar yoktur</strong>.</li>
+        </ul>
+        <figure class="masaustu"><div class="ekran uzun"><img src="./kilavuz/22-servis-raporu.webp" width="1280" height="1496" alt="Servis raporu örneği" loading="lazy"></div><figcaption>Ofisin gördüğü servis raporu (kaydırarak bakın)</figcaption></figure>
+      </section>
+
+      <!-- 12 -->
+      <section class="bolum" id="araclar">
+        <h2><span class="no">12</span> Araçlar</h2>
+        <div class="ikili">
+          <div>
+            <h3 style="margin-top:0">Araç listesi</h3>
+            <ul>
+              <li><strong>Arama kutusu</strong>: kod, plaka veya tür yazdıkça liste süzülür.</li>
+              <li><strong>Tüm durumlar</strong> seçimi: yalnızca belli durumdaki araçları gösterir.</li>
+              <li>Satıra/karta dokunun → aracın sayfası.</li>
+              <li><span class="tus">+ Araç ekle</span>: yeni araç (herkes ekleyebilir).</li>
+            </ul>
+            <h3>Araç durumları</h3>
+            <ul>
+              <li><strong>Aktif</strong>: çalışıyor, açık işi yok.</li>
+              <li><strong>Kademede</strong>: açık iş emri var (kendiliğinden olur).</li>
+              <li><strong>Dış serviste</strong>: dış serviste (kendiliğinden olur).</li>
+              <li><strong>Pasif</strong>: kullanım dışı. Pasif araca km, yakıt ve iş emri girilemez. Yalnızca ofis, aracın sayfasındaki <em>Düzenle</em> bölümünden yapar.</li>
+            </ul>
+          </div>
+          <figure class="telefon"><div class="ekran uzun"><img src="./kilavuz/11-araclar-telefon.webp" width="780" height="3302" alt="Araçlar listesi" loading="lazy"></div><figcaption>Araçlar (kaydırarak bakın)</figcaption></figure>
+        </div>
+        <h3>Araç ekle</h3>
+        <ul>
+          <li><strong>Araç kodu</strong>: 2–12 karakter; harf, rakam ve tire (ör. TM-01). Büyük harfe kendisi çevirir.</li>
+          <li><strong>Plaka</strong>, <strong>Tür</strong> (listeden), <strong>Sayaç türü</strong>: Km, Çalışma saati ya da Km ve saat. Seçime göre <strong>Güncel km/saat</strong> kutuları açılır.</li>
+          <li><strong>› Diğer bilgiler</strong> (isteğe bağlı): marka-model, model yılı, şasi no, alış tarihi, alış bedeli, not.</li>
+          <li><span class="tus">Aracı kaydet</span> → aracın sayfası açılır. Aynı kod veya plaka ikinci kez eklenemez.</li>
+        </ul>
+        <figure class="masaustu"><div class="ekran"><img src="./kilavuz/27-arac-ekle.webp" width="1280" height="860" alt="Araç ekle formu" loading="lazy"></div><figcaption>Araç ekle</figcaption></figure>
+        <h3>Araç sayfası</h3>
+        <div class="ikili">
+          <div>
+            <ul>
+              <li>Üstte büyük plaka ve araç kodu, durum etiketi ve bütün bilgiler.</li>
+              <li><span class="etiket e-o">Ofis</span> <strong>› Düzenle</strong>: plaka, tür, sayaç türü ve diğer bilgileri değiştirme; durumu <strong>Aktif ↔ Pasif</strong> yapma (açık işi yokken) → <span class="tus">Değişiklikleri kaydet</span>.</li>
+              <li><strong>Açık iş emirleri</strong>, <strong>Son kapanan iş emirleri</strong> (ofiste toplam tutarla) ve <strong>Son sayaç kayıtları</strong> (kim, ne zaman, nereden girdi).</li>
+            </ul>
+          </div>
+          <figure class="telefon"><div class="ekran uzun"><img src="./kilavuz/12-arac-detay.webp" width="780" height="3352" alt="Araç sayfası" loading="lazy"></div><figcaption>Araç sayfası (kaydırarak bakın)</figcaption></figure>
+        </div>
+      </section>
+
+      <!-- 13 -->
+      <section class="bolum" id="stok">
+        <h2><span class="no">13</span> Stok, parça ve firma</h2>
+        <div class="kim"><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
+        <h3 style="margin-top:6px">Stok</h3>
+        <ul>
+          <li>Her parçanın kodu, adı, stoğu, birimi, <strong>ortalama maliyeti</strong> ve <strong>stok değeri</strong>.</li>
+          <li><strong>Durum</strong>: stok minimumun altındaysa <span class="etiket" style="background:var(--kritik-ton);color:#A82121;border-color:#F2C9C4">Kritik</span>, değilse <span class="etiket e-y">Yeterli</span>.</li>
+          <li>Altta <strong>Toplam stok değeri</strong>. Arama kutusu ile parça bulun.</li>
+          <li><span class="tus">Parça alışı</span> ve <span class="tus ikincil">+ Parça ekle</span> düğmeleri.</li>
+        </ul>
+        <figure class="masaustu"><div class="ekran"><img src="./kilavuz/23-stok.webp" width="1280" height="860" alt="Stok listesi" loading="lazy"></div><figcaption>Stok</figcaption></figure>
+        <h3>Parça Alışı</h3>
+        <ol class="adimlar">
+          <li><strong>Parça</strong>: kod veya ad yazıp seçin (yanında mevcut stok yazar).</li>
+          <li><strong>Miktar</strong> ve <strong>Birim fiyat (KDV hariç, TL)</strong>.</li>
+          <li><strong>Firma</strong>: alındığı firma. <strong>Fatura no</strong> isteğe bağlı.</li>
+          <li><span class="tus">Alışı kaydet</span>. Yeşil kutuda <strong>yeni stok</strong> ve <strong>yeni ortalama maliyet</strong> görünür.</li>
+        </ol>
+        <div class="kutu ipucu"><strong>Ortalama maliyet nedir?</strong>Aynı parça farklı fiyatlarla alındığında, elinizdeki stoğun ortalama birim fiyatıdır. Parça iş emrine çıkılırken bu fiyattan maliyetlendirilir.</div>
+        <figure class="masaustu"><div class="ekran"><img src="./kilavuz/24-parca-alisi.webp" width="1280" height="860" alt="Parça Alışı formu" loading="lazy"></div><figcaption>Parça Alışı</figcaption></figure>
+        <h3>Parça ekle</h3>
+        <p>Yeni bir parça tanımlar: <strong>Parça adı</strong>, <strong>Birim</strong> (Adet, Litre, Set…), <strong>Minimum stok</strong> (bunun altına düşünce “Kritik” olur), isteğe bağlı kategori, uyumlu araç türleri, raf yeri → <span class="tus">Parçayı kaydet</span>. Kod (P-0005 gibi) kendiliğinden verilir; stok 0 başlar, alış yapınca artar. Aynı adla ikinci parça açılamaz.</p>
+        <h3>Firma ekle</h3>
+        <p>Parça alınan veya dış servis yapan firma: <strong>Firma adı</strong>, <strong>Tür</strong>, isteğe bağlı vergi no (10–11 hane), telefon, adres → <span class="tus">Firmayı kaydet</span>.</p>
+      </section>
+
+      <!-- 14 -->
+      <section class="bolum" id="faturalar">
+        <h2><span class="no">14</span> Bekleyen Faturalar</h2>
+        <div class="kim"><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
+        <p>Dış servislerin fatura takibi için. İki bölüm vardır:</p>
+        <h3>Fatura bekleyen</h3>
+        <p>Dış servisten <strong>dönmüş</strong> ama faturası tamamlanmamış her kayıt bir kart olarak görünür (plaka, iş emri no, firma, yapılan iş, tarihler).</p>
+        <ol class="adimlar">
+          <li><strong>Fatura PDF'i (veya fotoğrafı)</strong>: <span class="tus ikincil">Dosya Seç</span> ile seçin (en çok 10 MB) → <span class="tus ikincil">Faturayı yükle</span>. Kart “Fatura yüklendi” olur; <span class="tus ikincil">Faturayı aç</span> ile görüntülenir.</li>
+          <li><strong>› Fatura bilgisi gir</strong>: fatura no, tarih, KDV hariç tutar, KDV oranı → <span class="tus">Fatura bilgisini kaydet</span>. Kayıt listeden çıkar.</li>
+        </ol>
+        <h3>Dışarıdaki araçlar</h3>
+        <p>Şu an dış serviste olan araçlar ve <strong>kaç gündür</strong> dışarıda oldukları. Satıra dokununca iş emri açılır.</p>
+        <figure class="masaustu"><div class="ekran"><img src="./kilavuz/25-bekleyen-faturalar.webp" width="1280" height="971" alt="Bekleyen Faturalar sayfası" loading="lazy"></div><figcaption>Bekleyen Faturalar</figcaption></figure>
+      </section>
+
+      <!-- 15 -->
+      <section class="bolum" id="arsiv">
+        <h2><span class="no">15</span> Arşiv indir</h2>
+        <div class="kim"><span class="etiket e-o">Ofis</span><span class="etiket e-y">Yönetici</span></div>
+        <p>Seçilen dönemin bütün kayıtlarını, fotoğraflarını ve faturalarını bilgisayara <strong>düzenli klasörler</strong> hâlinde indirir. Google'daki hiçbir şey silinmez; bu yalnızca bir kopyadır.</p>
+        <ol class="adimlar">
+          <li><strong>Başlangıç</strong> ve <strong>Bitiş tarihi</strong>'ni seçin ya da <span class="tus ikincil">Bu ay</span> <span class="tus ikincil">Geçen ay</span> <span class="tus ikincil">Bu yıl</span> <span class="tus ikincil">Geçen yıl</span> kısayollarından birine dokunun.</li>
+          <li><strong>Fotoğraf ve faturaları da indir</strong> işaretliyse dosyalar da iner (çok dosya varsa birkaç dakika sürebilir).</li>
+          <li><span class="tus">Arşivi hazırla ve indir</span>. Çubuk dolar; vazgeçmek için <span class="tus ikincil">İptal</span>.</li>
+          <li>Bilgisayarınızın <strong>İndirilenler</strong> klasörüne <em>Kademe-Takip-Arsiv_….zip</em> iner. Dosyaya <strong>sağ tıklayıp “Tümünü ayıkla”</strong> deyin.</li>
+        </ol>
+        <p>Açılan klasörde: <strong>Tablolar (Excel)</strong> (çift tıklayınca Excel'de açılır), her araç için bir klasör ve içinde her iş emri için <em>İş emri özeti</em>, <em>Fotoğraflar</em>, <em>Faturalar</em>, en üstte de <em>BENİ OKU</em>.</p>
+        <figure class="masaustu"><div class="ekran"><img src="./kilavuz/26-arsiv.webp" width="1280" height="860" alt="Arşiv indir ekranı" loading="lazy"></div><figcaption>Arşiv indir</figcaption></figure>
+      </section>
+
+      <!-- 16 -->
+      <section class="bolum" id="ortak">
+        <h2><span class="no">16</span> Her ekranda ortak şeyler</h2>
+        <ul>
+          <li><strong>‹ Ana menü / ‹ Geri</strong>: başlığın üstündeki bağlantı bir önceki sayfaya döndürür.</li>
+          <li><strong>Kırmızı yıldız (*)</strong>: doldurulması zorunlu alan. Boş bırakılırsa kutu kırmızı olur ve altında ne yapmanız gerektiği yazar.</li>
+          <li><strong>Arama ile seçilen kutular</strong> (Araç, Parça, Firma): birkaç harf yazın, açılan listeden seçin. Listeden seçmeden yazdığınız şey kabul edilmez.</li>
+          <li><strong>Kaydederken</strong> düğmede dönen bir halka ve “Kaydediliyor…” yazar. Bu 1–3 saniye sürebilir; tekrar basmanıza gerek yok, iki kez kaydetmez.</li>
+          <li><strong>Başarılı kayıt</strong>: düğme kısa süre yeşil olur (✓) ve ekranın altında (bilgisayarda sağ altta) siyah bir bildirim çıkar.</li>
+          <li><strong>Hata</strong>: kırmızı bildirim ya da ilgili kutunun altında kırmızı yazı. Yazanı okuyup düzeltin.</li>
+          <li><strong>“Yeni sürüm hazır”</strong> şeridi (altta): uygulama güncellendi. <span class="tus ikincil">Yenile</span>'ye dokunun.</li>
+          <li><strong>“İnternet bağlantısı yok”</strong> şeridi (üstte): bağlantı gelene kadar kayıt yapılamaz; açık olan ekranlar görünmeye devam eder.</li>
+          <li><span class="tus ikincil">Çıkış</span>: oturumu kapatır. Telefonu başkasına verecekseniz çıkış yapın.</li>
+        </ul>
+      </section>
+
+      <!-- 17 -->
+      <section class="bolum" id="sss">
+        <h2><span class="no">17</span> Sık sorulanlar</h2>
+        <dl class="sss">
+          <dt>“Kullanıcı adı veya PIN hatalı” diyor.</dt>
+          <dd>E-postayı doğru yazdığınızdan emin olun (boşluk olmamalı). PIN'i kontrol edin. Hâlâ olmuyorsa yöneticinize hesabınızın <strong>aktif</strong> olup olmadığını sorun.</dd>
+          <dt>“Çok sayıda hatalı deneme” diyor.</dt>
+          <dd>5 kez yanlış PIN girildi. 15 dakika bekleyip tekrar deneyin.</dd>
+          <dt>Bir menüyü / düğmeyi göremiyorum.</dt>
+          <dd>Rolünüzde o yetki yok (<a href="#roller">Bölüm 3</a>). Gerekliyse yöneticinize söyleyin.</dd>
+          <dt>Aracı listede bulamıyorum.</dt>
+          <dd>Kod yerine plakayı (veya tersini) deneyin. Araç <strong>Pasif</strong> yapılmışsa km, yakıt ve iş emri listelerinde çıkmaz. Hiç eklenmemişse <a href="#araclar">Araç ekle</a>.</dd>
+          <dt>Km'yi yanlış girdim, nasıl düzeltirim?</dt>
+          <dd>Sayaç geriye alınamaz. Fazla yazdıysanız ofise / yöneticiye bildirin; kayıt Google E-Tablo'dan düzeltilir.</dd>
+          <dt>“Tamamlandı”ya basınca uyarı çıkıyor.</dt>
+          <dd>Önce <strong>Yapılan işlem</strong> kutusunu doldurup <span class="tus ikincil">Kaydet</span>'e basın, sonra <span class="tus yesil">Tamamlandı</span>.</dd>
+          <dt>İş emrini kapatamıyorum.</dt>
+          <dd>Sırayla kontrol edin: iş emri <strong>Tamamlandı</strong> mı? Dış servis varsa <strong>dönüşü</strong> ve <strong>fatura bilgisi</strong> girildi mi? Güncel km/saat, son kayıttan düşük değil mi?</dd>
+          <dt>Kaydet'e bastım, uzun süre bekliyor.</dt>
+          <dd>Normali 1–3 saniyedir. İnternet yavaşsa biraz daha sürebilir. Hata çıkarsa tekrar basın; aynı kayıt iki kez yazılmaz.</dd>
+          <dt>Uygulama eski görünüyor / yeni özellik yok.</dt>
+          <dd>Altta “Yeni sürüm hazır” şeridi varsa <strong>Yenile</strong>'ye basın. Yoksa uygulamayı kapatıp yeniden açın.</dd>
+        </dl>
+        <a class="yukari" href="#basa">↑ Başa dön</a>
+      </section>
+    </main>
+  </div>
+  <footer>Kademe Takip · Kullanım Kılavuzu · Ekran görüntüleri örnek verilerle hazırlanmıştır.</footer>
+
+  <script>
+    // Telefonda içindekiler kapalı başlasın; okunan bölüm içindekilerde işaretlensin.
+    (function () {
+      var ac = document.getElementById('icindekiler-ac');
+      if (window.matchMedia('(max-width: 1023px)').matches) ac.removeAttribute('open');
+      ac.addEventListener('click', function (e) {
+        if (e.target.closest('a') && window.matchMedia('(max-width: 1023px)').matches) ac.removeAttribute('open');
+      });
+      var baglantilar = Array.prototype.slice.call(document.querySelectorAll('.icindekiler a'));
+      if (!('IntersectionObserver' in window)) return;
+      var gozlem = new IntersectionObserver(function (girdiler) {
+        girdiler.forEach(function (g) {
+          if (!g.isIntersecting) return;
+          baglantilar.forEach(function (a) { a.classList.toggle('aktif', a.getAttribute('href') === '#' + g.target.id); });
+        });
+      }, { rootMargin: '-30% 0px -60% 0px' });
+      document.querySelectorAll('section.bolum').forEach(function (s) { gozlem.observe(s); });
+    })();
+  </script>
+</body>
+</html>

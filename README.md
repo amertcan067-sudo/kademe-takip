@@ -9,6 +9,7 @@ işçilik, yedek parça stoku, dış servis faturası ve maliyet takip uygulamas
 - **Giriş:** Kullanıcı adı (e-posta) ve PIN. Roller: KademeSorumlusu, Ofis, Yonetici.
 
 Kurulum için **[KURULUM.md](KURULUM.md)**, kabul testleri için **[test/TESTLER.md](test/TESTLER.md)**.
+Kullanıcılar için kullanım kılavuzu: **[docs/kilavuz.html](docs/kilavuz.html)** (uygulamada menü → *Yardım*; ekran görüntüleri `docs/kilavuz/`, örnek verilerle).
 
 Belgeler: Teknik Şartname KT-TS-01 v1.0 (Aşama 1).
 

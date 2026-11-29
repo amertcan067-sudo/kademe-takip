@@ -9,6 +9,7 @@ const ONBELLEK = 'kt-' + SURUM;
 const KABUK = [
   './',
   './index.html',
+  './kilavuz.html',
   './manifest.webmanifest',
   './config.js',
   './css/app.css',
