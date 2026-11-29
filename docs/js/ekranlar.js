@@ -775,7 +775,8 @@
       gruplar.push(grup('Tanımlar', [
         kutucuk('#/arac/yeni', 'kamyon', 'Araç ekle'),
         kutucuk('#/parca/yeni', 'paket', 'Parça ekle'),
-        kutucuk('#/firma/yeni', 'ayar', 'Firma ekle')
+        kutucuk('#/firma/yeni', 'ayar', 'Firma ekle'),
+        kutucuk('#/arsiv', 'indir', 'Arşiv indir', 'Kayıtları ve dosyaları bilgisayara klasör olarak indir')
       ], 'lacivert'));
     }
 
@@ -1247,6 +1248,355 @@
     return f.el;
   }
 
+  /* ---------------- Arşiv indir (proje sahibinin isteğiyle eklendi) ---------------- */
+  // Seçilen dönemin kayıtlarını (Excel'de açılan CSV), fotoğraflarını ve faturalarını bilgisayara
+  // düzenli klasörler hâlinde tek bir ZIP olarak indirir. Google'daki hiçbir şey değişmez/silinmez.
+
+  const ARSIV_TABLOLAR = [
+    ['IsEmirleri', 'İş emirleri'], ['Iscilik', 'İşçilik'], ['ParcaHareketleri', 'Parça hareketleri'],
+    ['DisServis', 'Dış servis'], ['ArizaBildirimleri', 'Arıza bildirimleri'], ['SayacOkumalari', 'Sayaç okumaları'],
+    ['Yakit', 'Yakıt'], ['Araclar', 'Araçlar'], ['Parcalar', 'Parçalar'], ['Firmalar', 'Firmalar'],
+    ['Kullanicilar', 'Kullanıcılar (PIN hariç)'], ['Parametreler', 'Parametreler'], ['Listeler', 'Listeler'], ['Log', 'İşlem kaydı (log)']
+  ];
+  const UZANTI = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
+
+  /** Windows'ta geçersiz karakterleri temizler. */
+  function guvenliAd(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/[\\/:*?"<>|\u0000-\u001F]/g, '-').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '') || 'adsız';
+  }
+  /** "2026-01-05 09:12" → "05.01.2026 09:12" */
+  function trTarih(s) {
+    return String(s || '').replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3.$2.$1');
+  }
+  /** Excel (Türkçe) için CSV hücresi: ondalık virgül, ; ayıraç, formül sanılmasın diye başa ' */
+  function csvHucre(v) {
+    let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v === null || v === undefined ? '' : v);
+    if (typeof v !== 'number' && /^[=+@]|^-[^0-9]/.test(s)) s = "'" + s;
+    return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function csv(t) {
+    return '﻿' + [t.sutunlar].concat(t.satirlar).map((r) => r.map(csvHucre).join(';')).join('\r\n') + '\r\n';
+  }
+  function b64Bayt(b64) {
+    const ikili = atob(b64);
+    const u = new Uint8Array(ikili.length);
+    for (let i = 0; i < ikili.length; i++) u[i] = ikili.charCodeAt(i);
+    return u;
+  }
+  function boyutMetni(bayt) {
+    return bayt < 1048576 ? B.sayi(Math.max(1, Math.round(bayt / 1024))) + ' KB' : B.sayi(bayt / 1048576, 1) + ' MB';
+  }
+  function tarihEkle(d, gun) { const x = new Date(d); x.setDate(x.getDate() + gun); return x; }
+  function isoGun(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  /** Arşiv verisinden ZIP içindeki dosyaları üretir. dosyaVerisi: baglanti → {veri, mime, ad} */
+  function arsivDosyalari(d, dosyaVerisi, hatalilar) {
+    const kok = guvenliAd('Kademe Takip Arşivi (' + trTarih(d.baslangic) + ' - ' + trTarih(d.bitis) + ')') + '/';
+    const cikti = [];
+    const tablo = {};
+    d.tablolar.forEach((t) => { tablo[t.ad] = t; });
+    const kayitlar = (ad) => {
+      const t = tablo[ad];
+      if (!t) return [];
+      return t.satirlar.map((r) => { const o = {}; t.sutunlar.forEach((s, i) => { o[s] = r[i]; }); return o; });
+    };
+
+    // 1) Tablolar (Excel)
+    let no = 0;
+    ARSIV_TABLOLAR.forEach(([ad, etiket]) => {
+      if (!tablo[ad]) return;
+      no++;
+      cikti.push({ ad: kok + 'Tablolar (Excel)/' + String(no).padStart(2, '0') + ' ' + etiket + '.csv', veri: csv(tablo[ad]) });
+    });
+
+    // 2) Araç → iş emri klasörleri
+    const araclar = {};
+    kayitlar('Araclar').forEach((a) => { araclar[String(a.AracID)] = a; });
+    const firmalar = {};
+    kayitlar('Firmalar').forEach((f) => { firmalar[String(f.FirmaID)] = f.FirmaAdi; });
+    const parcalar = {};
+    kayitlar('Parcalar').forEach((p) => { parcalar[String(p.ParcaKodu)] = p; });
+    const aracKlasoru = (aracId, plaka) => {
+      const a = araclar[aracId];
+      return kok + 'Araçlar/' + guvenliAd(aracId + ((plaka || (a && a.Plaka)) ? ' (' + (plaka || a.Plaka) + ')' : '')) + '/';
+    };
+    const ieKlasoru = {};
+    const iscilik = kayitlar('Iscilik');
+    const hareket = kayitlar('ParcaHareketleri');
+    const dis = kayitlar('DisServis');
+    const ieDosyalari = {};
+
+    // Dosyalar: iş emrine bağlıysa onun klasörüne, değilse aracın "Arıza bildirimleri" klasörüne
+    const fotoSayaci = {};
+    const yerlesik = [];
+    d.dosyalar.forEach((f) => {
+      const v = dosyaVerisi[f.baglanti];
+      if (!v) return;
+      const uz = UZANTI[v.mime] || (String(v.ad).split('.').pop() || 'dat');
+      let klasor;
+      let ad;
+      if (f.isEmriNo) {
+        klasor = '@IE:' + f.isEmriNo;
+      } else {
+        klasor = aracKlasoru(f.aracId, f.plaka) + 'Arıza bildirimleri/' + guvenliAd(f.kayitId) + '/';
+      }
+      if (f.tur === 'foto') {
+        const k = klasor + '|foto';
+        fotoSayaci[k] = (fotoSayaci[k] || 0) + 1;
+        ad = 'Fotoğraflar/Arıza fotoğrafı ' + fotoSayaci[k] + '.' + uz;
+      } else {
+        ad = 'Faturalar/' + guvenliAd(f.kayitId + (f.faturaNo ? ' - Fatura ' + f.faturaNo : ' - Fatura')) + '.' + uz;
+      }
+      yerlesik.push({ klasor, ad, veri: v.veri, f });
+    });
+
+    kayitlar('IsEmirleri').forEach((ie) => {
+      const ieNo = String(ie.IsEmriNo);
+      const klasor = aracKlasoru(String(ie.AracID)) + guvenliAd(ieNo + ' - ' + trTarih(String(ie.AcilisTarihi).slice(0, 10))) + '/';
+      ieKlasoru[ieNo] = klasor;
+      ieDosyalari[ieNo] = [];
+    });
+    yerlesik.forEach((y) => {
+      if (y.klasor.startsWith('@IE:')) {
+        const ieNo = y.klasor.slice(4);
+        if (!ieKlasoru[ieNo]) { // iş emri dönem dışında kalmışsa: aracın altında kendi klasörü
+          ieKlasoru[ieNo] = aracKlasoru(y.f.aracId, y.f.plaka) + guvenliAd(ieNo) + '/';
+          ieDosyalari[ieNo] = [];
+        }
+        ieDosyalari[ieNo].push(y.ad);
+        cikti.push({ ad: ieKlasoru[ieNo] + y.ad, veri: y.veri });
+      } else {
+        cikti.push({ ad: y.klasor + y.ad, veri: y.veri });
+      }
+    });
+
+    // İş emri özeti (okunur metin)
+    const satir = (etiket, deger) => (deger === '' || deger === null || deger === undefined ? null : (etiket + ':').padEnd(24) + deger);
+    kayitlar('IsEmirleri').forEach((ie) => {
+      const ieNo = String(ie.IsEmriNo);
+      const a = araclar[String(ie.AracID)] || {};
+      const m = [];
+      m.push('İŞ EMRİ ' + ieNo, '='.repeat(40));
+      [
+        satir('Araç', [ie.AracID, a.Plaka, a.Tur].filter(Boolean).join(' · ')),
+        satir('Tür', IE_TUR[ie.Tur] || ie.Tur),
+        satir('Öncelik', ie.Oncelik),
+        satir('Durum', IE_DURUM[ie.Durum] || ie.Durum),
+        satir('Açılış', trTarih(ie.AcilisTarihi) + (ie.AcanKullanici ? ' · ' + ie.AcanKullanici : '')),
+        ie.KapanisTarihi ? satir('Kapanış', trTarih(ie.KapanisTarihi) + (ie.KapatanKullanici ? ' · ' + ie.KapatanKullanici : '')) : null,
+        satir('Kapanış km', ie.KapanisKm !== '' ? B.sayi(ie.KapanisKm) : ''),
+        satir('Kapanış saat', ie.KapanisSaat !== '' ? B.sayi(ie.KapanisSaat) : ''),
+        satir('Şikâyet', ie.Sikayet),
+        satir('Teşhis', ie.Teshis)
+      ].filter(Boolean).forEach((x) => m.push(x));
+
+      const isc = iscilik.filter((r) => String(r.IsEmriNo) === ieNo);
+      m.push('', 'İŞÇİLİK', '-'.repeat(40));
+      if (!isc.length) m.push('  Yok');
+      isc.forEach((r) => m.push('  ' + trTarih(r.Tarih) + '  ' + r.Calisan + '  ' + B.sayi(r.Saat) + ' saat  ' + B.para(r.Tutar)));
+
+      const ph = hareket.filter((r) => String(r.IsEmriNo) === ieNo);
+      m.push('', 'PARÇALAR', '-'.repeat(40));
+      if (!ph.length) m.push('  Yok');
+      ph.forEach((r) => {
+        const p = parcalar[String(r.ParcaKodu)] || {};
+        m.push('  ' + trTarih(r.Tarih) + '  ' + r.ParcaKodu + ' · ' + (p.ParcaAdi || '') + '  ' + B.sayi(r.Miktar) + ' ' + (p.Birim || '') +
+          '  ' + B.para(r.Tutar) + (r.Tur === 'IADE' ? ' (iade)' : ''));
+      });
+
+      const ds = dis.filter((r) => String(r.IsEmriNo) === ieNo);
+      m.push('', 'DIŞ SERVİS', '-'.repeat(40));
+      if (!ds.length) m.push('  Yok');
+      ds.forEach((r) => {
+        m.push('  ' + r.KayitID + ' · ' + (firmalar[String(r.FirmaID)] || r.FirmaID) + ' · ' + r.YapilanIs);
+        m.push('    Gönderim ' + trTarih(r.GonderimTarihi) + (r.DonusTarihi ? ' · Dönüş ' + trTarih(r.DonusTarihi) : ' · Dışarıda'));
+        if (r.FaturaNo) m.push('    Fatura ' + r.FaturaNo + ' (' + trTarih(r.FaturaTarihi) + ') · KDV hariç ' + B.para(r.KdvHaricTutar) + ' · Genel toplam ' + B.para(r.GenelToplam));
+      });
+
+      // Kapanmış iş emrinde kapanışta sabitlenen tutarlar; açıkta uygulamadaki hesabın aynısı
+      // (Parça = Σ çıkış − Σ iade, İşçilik = Σ tutar, Dış servis = Σ KDV hariç)
+      const kapandi = ie.Durum === 'Kapatildi';
+      const top = (liste, alan) => liste.reduce((t, r) => t + (Number(r[alan]) || 0), 0);
+      const mParca = kapandi ? Number(ie.ParcaToplam) || 0
+        : top(ph.filter((r) => r.Tur === 'CIKIS'), 'Tutar') - top(ph.filter((r) => r.Tur === 'IADE'), 'Tutar');
+      const mIsc = kapandi ? Number(ie.IscilikToplam) || 0 : top(isc, 'Tutar');
+      const mDis = kapandi ? Number(ie.DisServisToplam) || 0 : top(ds, 'KdvHaricTutar');
+      const mTop = kapandi ? Number(ie.GenelToplam) || 0 : mParca + mIsc + mDis;
+      m.push('', 'MALİYET' + (kapandi ? ' (kapanışta sabitlendi)' : ' (iş emri açık; şu ana kadar)'), '-'.repeat(40));
+      [satir('Parça', B.para(mParca)), satir('İşçilik', B.para(mIsc)),
+        satir('Dış servis (KDV hariç)', B.para(mDis)), satir('Toplam', B.para(mTop))]
+        .forEach((x) => m.push('  ' + x));
+
+      const dz = ieDosyalari[ieNo] || [];
+      m.push('', 'DOSYALAR', '-'.repeat(40));
+      if (!dz.length) m.push('  Yok');
+      dz.forEach((x) => m.push('  ' + x));
+      cikti.push({ ad: ieKlasoru[ieNo] + 'İş emri özeti.txt', veri: '﻿' + m.join('\r\n') + '\r\n' });
+    });
+
+    // 3) BENİ OKU
+    const foto = d.dosyalar.filter((f) => f.tur === 'foto').length;
+    const fatura = d.dosyalar.filter((f) => f.tur === 'fatura').length;
+    const ieSayisi = (tablo.IsEmirleri ? tablo.IsEmirleri.satirlar.length : 0);
+    const oku = [
+      'KADEME TAKİP ARŞİVİ',
+      '='.repeat(40),
+      'Dönem           : ' + trTarih(d.baslangic) + ' - ' + trTarih(d.bitis),
+      'Hazırlanma      : ' + trTarih(d.hazirlanma.replace('T', ' ')),
+      'Hazırlayan      : ' + d.hazirlayan,
+      'İş emri         : ' + ieSayisi,
+      'Fotoğraf        : ' + foto,
+      'Fatura dosyası  : ' + fatura,
+      '',
+      'KLASÖRLER',
+      '-'.repeat(40),
+      'Tablolar (Excel)/    Kayıtların tamamı. Çift tıklayınca Excel\'de açılır.',
+      '                     Dönemde açılan iş emirlerine bağlı kayıtlar tarihleri dönem dışında olsa da dahildir.',
+      '                     Araçlar, parçalar, firmalar gibi tanımlar her zaman tam iner. Kullanıcı PIN\'leri yoktur.',
+      'Araçlar/             Her araç için bir klasör:  "TM-01 (67 AB 101)"',
+      '  └ İş emri klasörü  "IE-2026-0001 - 05.01.2026"',
+      '      ├ İş emri özeti.txt   Bilgiler, işçilik, parçalar, dış servis ve maliyet',
+      '      ├ Fotoğraflar/        Arıza fotoğrafları',
+      '      └ Faturalar/          Dış servis faturaları (PDF veya fotoğraf)',
+      '',
+      'Bu arşiv yalnızca bir kopyadır: Google E-Tablolar ve Google Drive\'daki hiçbir şey silinmedi.'
+    ];
+    if (hatalilar.length) {
+      oku.push('', 'İNDİRİLEMEYEN DOSYALAR (' + hatalilar.length + ')', '-'.repeat(40));
+      hatalilar.forEach((h2) => oku.push('  ' + (h2.f.tur === 'foto' ? 'Fotoğraf' : 'Fatura') + ' · ' + (h2.f.isEmriNo || h2.f.kayitId) + ' · ' + h2.mesaj + ' · ' + h2.f.baglanti));
+    }
+    cikti.unshift({ ad: kok + 'BENİ OKU.txt', veri: '﻿' + oku.join('\r\n') + '\r\n' });
+    return cikti;
+  }
+
+  function arsiv(kap) {
+    baslik(kap, 'Arşiv indir', '#/ana',
+      'Seçtiğiniz dönemin kayıtlarını, fotoğraflarını ve faturalarını bilgisayara düzenli klasörler hâlinde indirir. Google\'daki hiçbir şey silinmez.');
+    const bugun = new Date();
+    const bas = tarihGirisi(bugun.getFullYear() + '-01-01');
+    const bit = tarihGirisi(isoGun(bugun));
+    const ayar = (b, s) => { bas.value = isoGun(b); bit.value = isoGun(s); };
+    const kisa = (metin, fn) => h('button', { type: 'button', class: 'btn btn-kucuk', onclick: fn }, metin);
+    const y = bugun.getFullYear();
+    const m = bugun.getMonth();
+    const hizli = h('div', { class: 'dugmeler', role: 'group', 'aria-label': 'Hızlı seçim' },
+      kisa('Bu ay', () => ayar(new Date(y, m, 1), bugun)),
+      kisa('Geçen ay', () => ayar(new Date(y, m - 1, 1), tarihEkle(new Date(y, m, 1), -1))),
+      kisa('Bu yıl', () => ayar(new Date(y, 0, 1), bugun)),
+      kisa('Geçen yıl', () => ayar(new Date(y - 1, 0, 1), new Date(y - 1, 11, 31))));
+    const dosyaKutusu = h('input', { type: 'checkbox', id: 'arsiv-dosya', checked: true });
+    const f = new Form();
+    const dugme = h('button', { type: 'submit', class: 'btn btn-birincil' }, S('indir', 20), 'Arşivi hazırla ve indir');
+    const iptal = h('button', { type: 'button', class: 'btn', hidden: true }, 'İptal');
+    const cubuk = h('span', { class: 'arsiv-cubuk-dolu' });
+    const metin = h('p', { class: 'arsiv-metin', 'aria-live': 'polite' });
+    const ilerleme = h('div', { class: 'arsiv-ilerleme', hidden: true },
+      h('div', { class: 'arsiv-cubuk', role: 'progressbar', 'aria-label': 'İlerleme', 'aria-valuemin': '0', 'aria-valuemax': '100' }, cubuk), metin);
+    const sonuc = h('div');
+
+    f.el.append(
+      h('div', { class: 'iki-sutun' },
+        f.alan('baslangic', 'Başlangıç tarihi', bas, { zorunlu: true }),
+        f.alan('bitis', 'Bitiş tarihi', bit, { zorunlu: true })),
+      hizli,
+      h('label', { class: 'onay-kutusu', for: 'arsiv-dosya' }, dosyaKutusu,
+        h('span', null, h('strong', null, 'Fotoğraf ve faturaları da indir'),
+          h('span', { class: 'soluk' }, ' · Dosya çoksa birkaç dakika sürebilir'))),
+      h('div', { class: 'dugmeler' }, dugme, iptal),
+      ilerleme);
+    kap.append(h('div', { class: 'kart bolum' }, f.el), sonuc);
+
+    const goster = (oran, yazi) => {
+      cubuk.style.transform = 'scaleX(' + Math.max(0, Math.min(1, oran)) + ')';
+      cubuk.parentElement.setAttribute('aria-valuenow', String(Math.round(oran * 100)));
+      metin.textContent = yazi;
+    };
+    let iptalEdildi = false;
+    iptal.onclick = () => { iptalEdildi = true; goster(0, 'İptal ediliyor…'); };
+
+    f.el.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (dugme.disabled) return;
+      f.temizle();
+      if (!f.zorunlulariKontrolEt()) return;
+      if (bit.value < bas.value) { f.hata('bitis', 'Bitiş tarihi başlangıçtan önce olamaz.'); return; }
+      iptalEdildi = false;
+      sonuc.replaceChildren();
+      dugme.disabled = true;
+      dugme.setAttribute('aria-busy', 'true');
+      iptal.hidden = false;
+      ilerleme.hidden = false;
+      goster(0.03, 'Kayıtlar Google\'dan alınıyor…');
+      try {
+        const d = await API().cagir('arsivVerisi', { baslangic: bas.value, bitis: bit.value });
+        const dosyalar = dosyaKutusu.checked ? d.dosyalar : [];
+        const dosyaVerisi = {};
+        const hatalilar = [];
+        let biten = 0;
+        const toplam = dosyalar.length;
+        goster(0.08, toplam ? 'Dosyalar indiriliyor: 0 / ' + toplam : 'Klasörler hazırlanıyor…');
+        // Aynı anda 3 dosya (Google her dosyayı 1–2 sn'de veriyor)
+        let sira = 0;
+        const isci = async () => {
+          while (sira < dosyalar.length && !iptalEdildi) {
+            const dz = dosyalar[sira++];
+            try {
+              const v = await API().cagir('dosyaGetir', { baglanti: dz.baglanti });
+              dosyaVerisi[dz.baglanti] = { veri: b64Bayt(v.base64), mime: v.mime, ad: v.ad };
+            } catch (h2) {
+              if (h2 && h2.kod === 'OTURUM_YOK') { iptalEdildi = true; return; }
+              hatalilar.push({ f: dz, mesaj: (h2 && h2.mesaj) || 'İndirilemedi' });
+            }
+            biten++;
+            goster(0.08 + 0.84 * (biten / toplam), 'Dosyalar indiriliyor: ' + biten + ' / ' + toplam);
+          }
+        };
+        await Promise.all([isci(), isci(), isci()]);
+        if (iptalEdildi) throw { kod: 'IPTAL' };
+
+        goster(0.95, 'Klasörler hazırlanıyor…');
+        await new Promise((r) => setTimeout(r, 30));
+        const zip = window.KT_ZIP.olustur(arsivDosyalari(Object.assign({}, d, { dosyalar }), dosyaVerisi, hatalilar));
+        const dosyaAdi = 'Kademe-Takip-Arsiv_' + d.baslangic + '_' + d.bitis + '.zip';
+        const url = URL.createObjectURL(zip);
+        const a = h('a', { href: url, download: dosyaAdi });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        goster(1, 'Hazır.');
+
+        const ieSayisi = (d.tablolar.find((t) => t.ad === 'IsEmirleri') || { satirlar: [] }).satirlar.length;
+        const foto = dosyalar.filter((x) => x.tur === 'foto').length;
+        const fatura = dosyalar.filter((x) => x.tur === 'fatura').length;
+        sonuc.replaceChildren(...[h('div', { class: 'basari-kutu', role: 'status' },
+          S('tamam', 20),
+          h('div', null,
+            h('strong', null, dosyaAdi + ' indirildi (' + boyutMetni(zip.size) + ').'),
+            h('div', null, ieSayisi + ' iş emri, ' + foto + ' fotoğraf, ' + fatura + ' fatura dosyası.'),
+            h('div', null, 'Bilgisayarınızda "İndirilenler" klasöründe. Dosyaya sağ tıklayıp "Tümünü ayıkla" deyin; düzenli klasörler açılır.'))),
+          hatalilar.length ? h('div', { class: 'uyari-kutu' }, S('uyari', 20),
+            h('span', null, hatalilar.length + ' dosya indirilemedi (Drive\'da silinmiş olabilir). Listesi arşivdeki "BENİ OKU.txt" dosyasında.')) : null].filter(Boolean));
+        bildir('Arşiv indirildi.');
+      } catch (h2) {
+        if (h2 && h2.kod === 'IPTAL') {
+          sonuc.replaceChildren(h('div', { class: 'uyari-kutu' }, 'İndirme iptal edildi. Hiçbir dosya kaydedilmedi.'));
+        } else if (h2 && h2.kod === 'DOGRULAMA' && h2.mesaj === 'Geçersiz işlem.') {
+          sonuc.replaceChildren(h('div', { class: 'hata-kutu', role: 'alert' },
+            'Google tarafındaki kod bu özelliği henüz bilmiyor. APPS_SCRIPT_TEK_DOSYA.gs dosyasını Apps Script\'e yapıştırıp "Dağıt → Dağıtımları yönet → Yeni sürüm" ile güncelleyin.'));
+        } else if (!h2 || h2.kod !== 'OTURUM_YOK') {
+          f.hataGoster(h2);
+        }
+      } finally {
+        dugme.disabled = false;
+        dugme.removeAttribute('aria-busy');
+        iptal.hidden = true;
+        ilerleme.hidden = true;
+      }
+    });
+  }
+
   /* ---------------- Araçlar ---------------- */
   function araclar(kap) {
     baslik(kap, 'Araçlar');
@@ -1640,6 +1990,6 @@
   window.KT_UI = { h, bildir, onayIste, rozet, listeAnimasyonu };
   window.KT_EKRAN = {
     giris, ana, sayac, yakit, isEmriYeni, isEmriListe, isEmriDetay,
-    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar
+    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv
   };
 })();

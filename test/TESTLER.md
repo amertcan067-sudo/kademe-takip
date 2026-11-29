@@ -98,3 +98,16 @@ ve kapatma. JavaScript hatası çıkmadı. T27 (sürüm güncelleme şeridi) de 
 | T29 | Aynı kartta **Faturayı aç** | PDF yeni sekmede açılır | ☐ |
 | T30 | **Fatura bilgisi gir** (no, tarih, tutar, KDV) → kaydet | Kayıt "Fatura bekleyen" listesinden çıkar | ☐ |
 | T31 | K ile aynı işlemi API'den dene (`faturaDosyasiEkle`) | YETKI_YOK | ☐ |
+
+## Ek D – Proje sahibinin sonradan istediği özellik: Arşivi bilgisayara indirme
+
+Önce `APPS_SCRIPT_TEK_DOSYA.gs` (sürüm 1.0.3) Apps Script'e yapıştırılıp **Yeni sürüm** olarak dağıtılmış olmalı.
+
+| # | Adım | Beklenen sonuç | ✓ |
+|---|---|---|---|
+| T32 | O ile giriş → Ana menü → **Arşiv indir** → "Bu yıl" → **Arşivi hazırla ve indir** | İlerleme çubuğu dolar; `Kademe-Takip-Arsiv_….zip` İndirilenler klasörüne iner | ☐ |
+| T33 | ZIP'e sağ tık → **Tümünü ayıkla** | `Tablolar (Excel)`, `Araçlar/<araç>/<iş emri>/` klasörleri; Türkçe adlar doğru; CSV'ler Excel'de düzgün sütunlarla açılır | ☐ |
+| T34 | Bir iş emri klasöründeki **İş emri özeti.txt** | Bilgiler, işçilik, parçalar, dış servis ve maliyet uygulamadakiyle aynı; fotoğraf ve faturalar alt klasörlerde | ☐ |
+| T35 | `Kullanıcılar (PIN hariç).csv` | PIN sütunu yok | ☐ |
+| T36 | K ile aynı işlemi API'den dene (`arsivVerisi`) | YETKI_YOK; K'nin menüsünde "Arşiv indir" görünmez | ☐ |
+| T37 | Google Drive'a bak | Hiçbir dosya silinmemiş/taşınmamış | ☐ |

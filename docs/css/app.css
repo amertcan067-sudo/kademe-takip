@@ -562,6 +562,16 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
   .ie-izgara.tek { grid-template-columns: minmax(0, 1fr); }
 }
 .maliyet { width: 100%; max-width: 440px; border-collapse: collapse; }
+
+/* Arşiv indir ekranı */
+.onay-kutusu { display: flex; align-items: flex-start; gap: 12px; min-height: var(--dokunma); padding: 12px 14px; margin: 4px 0 12px;
+  border: 1px solid var(--renk-cizgi); border-radius: var(--r); background: var(--renk-kart-2); cursor: pointer; }
+.onay-kutusu input { width: 20px; height: 20px; margin: 1px 0 0; flex: 0 0 auto; }
+.arsiv-ilerleme { margin-top: 4px; }
+.arsiv-cubuk { height: 8px; border-radius: 4px; background: var(--renk-cizgi); overflow: hidden; }
+.arsiv-cubuk-dolu { display: block; height: 100%; background: var(--renk-vurgu); transform-origin: left center; transform: scaleX(0);
+  transition: transform var(--sure) var(--ease-out); }
+.arsiv-metin { margin: 8px 0 0; font-size: 14px; color: var(--renk-yazi-2); font-variant-numeric: tabular-nums; }
 .maliyet td { padding: 8px 0; border-bottom: 1px solid var(--renk-cizgi); }
 .maliyet td.sayi { text-align: right; }
 .maliyet tr.toplam td { font-weight: 700; font-size: 18px; border-bottom: 0; border-top: 2px solid var(--renk-yazi); padding-top: 12px; }

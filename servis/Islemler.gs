@@ -1043,3 +1043,97 @@ function isEmriKapat(veri, kullanici) {
   log_(kullanici, 'isEmriKapat', 'IsEmirleri', no, eski, d);
   return { maliyet: m };
 }
+
+/* ------------------------------------------------------------------ */
+/* Arşiv (proje sahibinin isteğiyle eklendi)                           */
+/* ------------------------------------------------------------------ */
+
+// Tarihe göre süzülen sekmeler ve tarih sütunları. Diğer sekmeler (tanımlar) her zaman tam iner.
+var ARSIV_TARIH_SUTUNU = {
+  SayacOkumalari: 'Tarih', ArizaBildirimleri: 'Tarih', IsEmirleri: 'AcilisTarihi', Iscilik: 'Tarih',
+  ParcaHareketleri: 'Tarih', DisServis: 'GonderimTarihi', Yakit: 'Tarih', Log: 'Zaman'
+};
+// Arşive asla yazılmayan sütunlar.
+var ARSIV_GIZLI_SUTUN = { Kullanicilar: ['PIN'] };
+
+/**
+ * arsivVerisi: seçilen tarih aralığının kayıtlarını ve Drive dosyalarının listesini döner. YALNIZCA OKUR.
+ * veri: { baslangic: 'YYYY-MM-DD', bitis: 'YYYY-MM-DD' } (iki gün de dahil). Rol: Ofis / Yönetici.
+ * Dönemde açılan iş emirlerinin işçilik, parça, dış servis ve arıza kayıtları, tarihleri dönem dışında
+ * olsa bile dahil edilir (iş emri eksiksiz insin diye). Dosyaların kendisi dosyaGetir ile tek tek alınır.
+ */
+function arsivVerisi(veri, kullanici) {
+  var bas = tarihAyristir_(veri.baslangic, 'baslangic', 'Başlangıç tarihi');
+  var bit = tarihAyristir_(veri.bitis, 'bitis', 'Bitiş tarihi');
+  if (bit.getTime() < bas.getTime()) throw ktHata_('DOGRULAMA', 'Bitiş tarihi başlangıçtan önce olamaz.', 'bitis');
+  var t0 = bas.getTime();
+  var t1 = bit.getTime() + 86400000; // bitiş günü dahil
+  var aralikta = function (d) {
+    if (!(d instanceof Date)) return false;
+    var t = d.getTime();
+    return t >= t0 && t < t1;
+  };
+
+  var ieler = {};
+  oku_('IsEmirleri', ['IsEmriNo', 'AcilisTarihi']).forEach(function (r) {
+    if (aralikta(r.AcilisTarihi)) ieler[String(r.IsEmriNo).trim()] = true;
+  });
+  var dahilMi = function (ad, r) {
+    var ts = ARSIV_TARIH_SUTUNU[ad];
+    if (!ts) return true;
+    if (aralikta(r[ts])) return true;
+    return ad !== 'IsEmirleri' && r.IsEmriNo !== undefined && !!ieler[String(r.IsEmriNo).trim()];
+  };
+
+  var tablolar = [];
+  Object.keys(GEREKLI_SEMA).forEach(function (ad) {
+    if (!ss_().getSheetByName(ad)) return;
+    var gizli = ARSIV_GIZLI_SUTUN[ad] || [];
+    var sutunlar = tumSutunlar_(ad).filter(function (s) { return gizli.indexOf(s) < 0; });
+    var satirlar = [];
+    oku_(ad, sutunlar).forEach(function (r) {
+      if (dahilMi(ad, r)) satirlar.push(sutunlar.map(function (s) { return arsivHucre_(r[s]); }));
+    });
+    tablolar.push({ ad: ad, sutunlar: sutunlar, satirlar: satirlar });
+  });
+
+  var plakalar = {};
+  aracListesi_().forEach(function (a) { plakalar[a.aracId] = a.plaka; });
+  var dosyalar = [];
+  oku_('ArizaBildirimleri', ['BildirimID', 'Tarih', 'AracID', 'Fotograflar', 'IsEmriNo']).forEach(function (r) {
+    if (!dahilMi('ArizaBildirimleri', r)) return;
+    String(r.Fotograflar).split(';').forEach(function (b) {
+      b = b.trim();
+      if (!b) return;
+      dosyalar.push({
+        tur: 'foto', baglanti: b, kayitId: String(r.BildirimID), isEmriNo: String(r.IsEmriNo).trim(),
+        aracId: String(r.AracID).trim(), plaka: plakalar[String(r.AracID).trim()] || '', tarih: tarihMetni_(r.Tarih)
+      });
+    });
+  });
+  oku_('DisServis', ['KayitID', 'IsEmriNo', 'AracID', 'GonderimTarihi', 'FaturaNo', 'FaturaDosyasi']).forEach(function (r) {
+    var b = String(r.FaturaDosyasi).trim();
+    if (!b || !dahilMi('DisServis', r)) return;
+    dosyalar.push({
+      tur: 'fatura', baglanti: b, kayitId: String(r.KayitID), isEmriNo: String(r.IsEmriNo).trim(),
+      aracId: String(r.AracID).trim(), plaka: plakalar[String(r.AracID).trim()] || '',
+      tarih: tarihMetni_(r.GonderimTarihi), faturaNo: String(r.FaturaNo)
+    });
+  });
+
+  return {
+    baslangic: tarihMetni_(bas), bitis: tarihMetni_(bit),
+    hazirlanma: tarihSaatMetni_(new Date()), hazirlayan: kullanici.adSoyad,
+    tablolar: tablolar, dosyalar: dosyalar
+  };
+}
+
+/** Arşiv hücresi: tarih → "YYYY-MM-DD" (saat varsa "YYYY-MM-DD SS:DD"); sayı olduğu gibi; diğerleri metin. */
+function arsivHucre_(v) {
+  if (v instanceof Date) {
+    var saat = Utilities.formatDate(v, TZ, 'HH:mm');
+    return Utilities.formatDate(v, TZ, 'yyyy-MM-dd') + (saat !== '00:00' ? ' ' + saat : '');
+  }
+  if (typeof v === 'number' || typeof v === 'boolean') return v;
+  return v === null || v === undefined ? '' : String(v);
+}

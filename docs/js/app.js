@@ -25,7 +25,8 @@
     [/^\/parca\/yeni$/, E.parcaYeni, ['Ofis', 'Yonetici']],
     [/^\/parca\/alis$/, E.parcaAlis, ['Ofis', 'Yonetici']],
     [/^\/firma\/yeni$/, E.firmaYeni, ['Ofis', 'Yonetici']],
-    [/^\/faturalar$/, E.faturalar, ['Ofis', 'Yonetici']]
+    [/^\/faturalar$/, E.faturalar, ['Ofis', 'Yonetici']],
+    [/^\/arsiv$/, E.arsiv, ['Ofis', 'Yonetici']] // proje sahibinin isteğiyle eklendi
   ];
 
   const app = {
@@ -103,7 +104,7 @@
       ['#/sayac', 'Km/Saat'], ['#/yakit', 'Yakıt'], ['#/isemri/yeni', 'İş Emri Aç'],
       ['#/isemri/liste', 'İş Emirleri'], ['#/araclar', 'Araçlar']
     ];
-    if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar']);
+    if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar'], ['#/arsiv', 'Arşiv']);
     const simge = (ad, b) => (window.KT_SIMGE ? window.KT_SIMGE(ad, b) : null);
     const menuDugme = h('button', {
       type: 'button', class: 'btn btn-kucuk btn-hayalet menu-dugme', 'aria-label': 'Menü',
