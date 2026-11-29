@@ -1,5 +1,5 @@
-/* Kademe Takip – arayüz stilleri (v4: modern)
-   Sıcak gri zemin, beyaz kartlar (katmanlı yumuşak gölge), tek vurgu rengi: pas turuncusu.
+/* Kademe Takip – arayüz stilleri (v4: modern, renk seçeneği C "sade gri")
+   Nötr gri zemin, beyaz kartlar (katmanlı yumuşak gölge), tek vurgu rengi: pas turuncusu.
    Animasyon kuralı: 150–400 ms, yalnızca transform ve opacity; "hareketi azalt" açıksa kapalı.
    Gölge büyümesi ve renk koyulaşması da hazır bekleyen bir katmanın opacity'si açılarak yapılır.
    Yazı: Inter (OFL, vendor/fonts). Simgeler: Lucide (ISC, js/simgeler.js). */
@@ -36,23 +36,23 @@
 :root {
   color-scheme: light;
   /* Zemin: açık sıcak gri, yukarıdan aşağı çok hafif koyulaşır */
-  --renk-zemin-ust: #EEECE9;
-  --renk-zemin-alt: #E4E2DE;
-  --renk-zemin-isik: rgba(214, 104, 52, .07);   /* sol üst köşedeki soluk turuncu ışık */
+  --renk-zemin-ust: #F2F2F2;
+  --renk-zemin-alt: #E6E7E8;
+  --renk-zemin-isik: transparent;               /* sol üst köşe ışığı (C seçeneğinde kapalı; açmak için ör. rgba(214, 104, 52, .07)) */
   /* Vurgu: pas turuncusu */
-  --renk-vurgu: #A8461B;
-  --renk-vurgu-koyu: #8C3814;
-  --renk-vurgu-yazi: #8A3510;                    /* açık zeminde turuncu yazı (okunur) */
-  --renk-vurgu-soluk: #FBEDE3;                   /* ikon dairesi, seçili satır */
-  --renk-vurgu-soluk-koyu: #F4D6C2;              /* ikon dairesi (üzerine gelince) */
-  --renk-vurgu-halka: rgba(168, 70, 27, .22);    /* odak halkası */
+  --renk-vurgu: #8F3D1A;
+  --renk-vurgu-koyu: #6F2E12;
+  --renk-vurgu-yazi: #7A3313;                    /* açık zeminde turuncu yazı (okunur) */
+  --renk-vurgu-soluk: #F2EBE7;                   /* ikon dairesi, seçili satır */
+  --renk-vurgu-soluk-koyu: #E4D3C9;              /* ikon dairesi (üzerine gelince) */
+  --renk-vurgu-halka: rgba(143, 61, 26, .22);    /* odak halkası */
   /* Yazı */
   --renk-yazi: #25272A;                          /* koyu antrasit */
   --renk-yazi-2: #53575C;
   --renk-yazi-soluk: #63676C;
   /* Yüzeyler ve çizgiler */
   --renk-kart: #FFFFFF;
-  --renk-kart-2: #F6F5F3;
+  --renk-kart-2: #F5F5F5;
   --renk-cizgi: #E5E3DF;
   --renk-cizgi-koyu: #C9C6C1;
   /* Anlamlı renkler (şartname) */
@@ -104,7 +104,7 @@ body {
   font-feature-settings: 'cv11'; /* Inter: düz kuyruklu "1", rakamlar daha okunur */
   accent-color: var(--renk-vurgu);
   caret-color: var(--renk-vurgu);
-  -webkit-tap-highlight-color: rgba(168, 70, 27, .12);
+  -webkit-tap-highlight-color: rgba(143, 61, 26, .12);
 }
 /* Sol üst köşede çok soluk turuncu ışık lekesi (sabit katman; kaydırınca yeniden çizilmez) */
 body::before {
@@ -127,7 +127,7 @@ a { color: var(--renk-vurgu-yazi); text-underline-offset: 3px; text-decoration-t
    ================================================================ */
 .ust {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(244, 242, 239, .94);
+  background: rgba(245, 245, 245, .94);
   border-bottom: 1px solid rgba(201, 198, 193, .6);
   padding: env(safe-area-inset-top) 16px 0;
   display: flex; align-items: stretch; gap: 12px; min-height: 60px;
@@ -135,7 +135,7 @@ a { color: var(--renk-vurgu-yazi); text-underline-offset: 3px; text-decoration-t
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .ust {
-    background: rgba(244, 242, 239, .72);
+    background: rgba(245, 245, 245, .72);
     -webkit-backdrop-filter: saturate(1.6) blur(16px);
     backdrop-filter: saturate(1.6) blur(16px);
   }
@@ -476,7 +476,7 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
   font-size: 13px; font-weight: 600; white-space: nowrap; line-height: 18px;
   background: var(--renk-kart-2); color: var(--renk-yazi-2); border: 1px solid var(--renk-cizgi);
 }
-.rozet-vurgu { background: var(--renk-vurgu-soluk); color: var(--renk-vurgu-yazi); border-color: #EFCDB6; }
+.rozet-vurgu { background: var(--renk-vurgu-soluk); color: var(--renk-vurgu-yazi); border-color: var(--renk-vurgu-soluk-koyu); }
 .rozet-uyari { background: var(--renk-uyari-ton); color: var(--renk-uyari-yazi); border-color: #EBD69B; }
 .rozet-basari { background: var(--renk-basari-ton); color: #23683F; border-color: #C4DDCB; }
 .rozet-hata { background: var(--renk-kritik-ton); color: #A82121; border-color: var(--renk-kritik-cizgi); }
@@ -545,7 +545,7 @@ details.diger[open] > summary::before { transform: rotate(45deg); }
 .bolum .kart { box-shadow: none; background: var(--renk-kart-2); border: 1px solid var(--renk-cizgi); }
 .bolum .dugmeler:last-child, .bolum .form:last-child { margin-bottom: 0; }
 .bolum > p:last-child { margin-bottom: 0; }
-.bolum.vurgulu { box-shadow: var(--golge-kart), inset 0 0 0 1px #EFCDB6; }
+.bolum.vurgulu { box-shadow: var(--golge-kart), inset 0 0 0 1px var(--renk-vurgu-soluk-koyu); }
 @media (max-width: 767px) {
   .bolum { padding: 14px; }
   .bolum .tablo { border: 0; }
