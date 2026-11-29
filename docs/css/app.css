@@ -746,13 +746,66 @@ p.yukleniyor::before {
 /* ================================================================
    GİRİŞ EKRANI
    ================================================================ */
-.giris-kutu { max-width: 400px; margin: 9vh auto 24px; }
-.giris-ust { margin-bottom: 20px; }
+.giris-kutu { max-width: 440px; margin: 8vh auto 24px; position: relative; }
+.giris-ust { margin-bottom: 24px; }
 .giris-logo { display: block; width: 72px; height: 72px; margin: 0 0 14px; }
 .giris-ust h1 { margin: 0 0 4px; font-size: 30px; }
 .giris-ust p { margin: 0; color: var(--renk-yazi-soluk); }
 .giris-kutu .kart { padding: 24px; border-radius: var(--r-xl); }
 .surum-yazi { color: var(--renk-yazi-soluk); font-size: 13px; margin-top: 16px; }
+
+/* Yatay logo: daire içinde K | KADEME / — TAKİP — */
+.giris-marka { display: flex; align-items: center; justify-content: center; gap: 18px; color: var(--renk-yazi); }
+.giris-isaret { display: block; width: 92px; height: 92px; flex: none; }
+.giris-isaret svg { display: block; width: 100%; height: 100%; }
+.k-kesik { stroke: #F1F1F1; stroke-width: 6; paint-order: stroke; }
+.giris-ayrac { width: 2px; align-self: stretch; margin: 6px 0; background: currentColor; border-radius: 2px; }
+.giris-ust .giris-baslik { margin: 0; display: flex; flex-direction: column; align-items: stretch; line-height: 1; font-size: inherit; }
+.giris-kademe { font-size: 50px; font-weight: 700; letter-spacing: -.01em; text-transform: uppercase; }
+.giris-takip {
+  display: flex; align-items: center; gap: 12px; margin-top: 8px;
+  font-size: 17px; font-weight: 500; letter-spacing: .55em; text-transform: uppercase; color: var(--renk-yazi-2);
+}
+.giris-takip::before, .giris-takip::after { content: ''; flex: 1; height: 2px; background: currentColor; opacity: .7; border-radius: 2px; }
+.giris-takip::after { margin-left: -.43em; } /* son harften sonraki harf aralığını dengele */
+.giris-ust > p { text-align: center; margin: 16px 0 0; font-size: 17px; color: var(--renk-yazi-2); }
+
+/* Simgeli etiketler ve Giriş düğmesi */
+.simgeli-alan label { display: flex; align-items: center; }
+.simgeli-alan label svg { color: var(--renk-yazi-2); flex: none; margin-right: 10px; }
+.simgeli-alan label .zorunlu { margin-left: 4px; }
+.giris-kutu .btn-birincil { width: 100%; gap: 10px; }
+
+/* Alt satır: iki yanda çizgi */
+.giris-kutu .surum-yazi { display: flex; align-items: center; justify-content: center; margin-top: 22px; }
+.giris-kutu .surum-yazi::before, .giris-kutu .surum-yazi::after { content: ''; flex: 1; max-width: 90px; height: 1px; background: currentColor; opacity: .45; }
+.giris-kutu .surum-yazi::before { margin-right: 14px; }
+.giris-kutu .surum-yazi::after { margin-left: 14px; }
+
+/* Arka plan: köşelerde metalik çapraz şeritler + soluk büyük K (yalnızca giriş ekranında) */
+.giris-zemin { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.giris-zemin::before, .giris-zemin::after {
+  content: ''; position: absolute; width: 44vmax; height: 44vmax;
+  background: linear-gradient(135deg,
+    #2B2E33 0, #3E4248 18%, #7A7E85 26%, transparent 26.3% 29%,
+    rgba(140, 144, 150, .8) 29%, rgba(190, 193, 197, .6) 33%, transparent 33.3% 38%,
+    rgba(205, 207, 210, .6) 38%, rgba(225, 226, 228, .3) 45%, transparent 45.3%);
+}
+.giris-zemin::before { left: 0; top: 0; }
+.giris-zemin::after { right: 0; bottom: 0; transform: rotate(180deg); }
+.giris-filigran { position: absolute; left: -1vw; top: 40vh; width: min(28vw, 440px); height: auto; color: #000; opacity: .07; }
+.giris-filigran .k-kesik { stroke: none; opacity: .5; }
+@media (max-width: 899px) {
+  .giris-filigran { display: none; }
+  .giris-zemin::before, .giris-zemin::after { width: 46vmin; height: 46vmin; }
+}
+@media (max-width: 520px) {
+  .giris-marka { gap: 12px; }
+  .giris-isaret { width: 64px; height: 64px; }
+  .giris-kademe { font-size: 34px; }
+  .giris-takip { font-size: 13px; gap: 8px; margin-top: 6px; }
+  .giris-ust > p { font-size: 15px; }
+}
 
 .kapat-x {
   float: right; width: 40px; height: 40px; border: none; background: transparent; margin: -8px -8px 0 8px;

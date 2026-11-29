@@ -634,14 +634,25 @@
   /* ================================================================== */
 
   /* ---------------- Giriş ---------------- */
+  // Logodaki K işaretinin düz (tek renk) çizimi: K, kesik ve basamaklar.
+  // ic=true: daire içine yerleşecek <g>; değilse tek başına <svg>.
+  function kMarkasi(sinif, ic) {
+    const sekil = '<path d="M14 6h20v88H14z"/><path d="M34 46 66 6h32L44 66z"/><path d="M46 64 68 94H40l-6-7V74z"/>' +
+      '<path d="M66 70h8v24h-8zM78 58h8v36h-8zM90 46h8v48h-8z"/>' +
+      '<path class="k-kesik" d="M2 98C26 66 58 36 108 14 74 36 46 66 24 98z"/>';
+    if (ic) return '<g fill="currentColor" transform="translate(17 18.8) scale(.6)">' + sekil + '</g>';
+    return '<svg class="' + sinif + '" viewBox="0 0 110 100" aria-hidden="true" focusable="false"><g fill="currentColor">' + sekil + '</g></svg>';
+  }
+
   function giris(kap) {
     const f = new Form();
     const kAdi = h('input', { type: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', inputmode: 'email' });
     const pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password', maxlength: 6, pattern: '[0-9]*' });
-    const dugme = h('button', { type: 'submit', class: 'btn btn-birincil' }, 'Giriş');
+    const dugme = h('button', { type: 'submit', class: 'btn btn-birincil' }, S('girisYap', 20), 'Giriş');
+    const simgeli = (kok, simge) => { kok.querySelector('label').prepend(S(simge, 18)); kok.classList.add('simgeli-alan'); return kok; };
     f.el.append(
-      f.alan('kullaniciAdi', 'Kullanıcı adı (e-posta)', kAdi, { zorunlu: true }),
-      f.alan('pin', 'PIN', pin, { zorunlu: true }),
+      simgeli(f.alan('kullaniciAdi', 'Kullanıcı adı (e-posta)', kAdi, { zorunlu: true }), 'kisi'),
+      simgeli(f.alan('pin', 'PIN', pin, { zorunlu: true }), 'kilit'),
       dugme);
     f.gonderim(dugme, async () => {
       try {
@@ -654,13 +665,17 @@
         throw e;
       }
     });
-    kap.append(h('div', { class: 'giris-kutu' },
-      h('div', { class: 'giris-ust' },
-        h('img', { class: 'giris-logo', src: './icons/logo-128.png', alt: '', width: 72, height: 72 }),
-        h('h1', null, 'Kademe Takip'),
-        h('p', null, 'Araç bakım ve onarım takibi')),
+    // Arka plan: köşelerde çapraz şeritler ve soluk büyük K (yalnızca süs; ekran okuyucudan gizli)
+    const zemin = h('div', { class: 'giris-zemin', 'aria-hidden': 'true' });
+    zemin.innerHTML = kMarkasi('giris-filigran');
+    const isaret = h('span', { class: 'giris-isaret' });
+    isaret.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4.5"/>' + kMarkasi(null, true) + '</svg>';
+    const marka = h('div', { class: 'giris-marka' }, isaret, h('span', { class: 'giris-ayrac', 'aria-hidden': 'true' }),
+      h('h1', { class: 'giris-baslik' }, h('span', { class: 'giris-kademe' }, 'Kademe'), ' ', h('span', { class: 'giris-takip' }, 'Takip')));
+    kap.append(zemin, h('div', { class: 'giris-kutu' },
+      h('div', { class: 'giris-ust' }, marka, h('p', null, 'Araç bakım ve onarım takibi')),
       h('div', { class: 'kart' }, f.el),
-      h('p', { class: 'surum-yazi' }, h('a', { href: './kilavuz.html' }, 'Kullanım kılavuzu'), ' · Sürüm ' + window.KT_CONFIG.SURUM)));
+      h('p', { class: 'surum-yazi' }, h('a', { href: './kilavuz.html' }, 'Kullanım kılavuzu'), h('span', null, '\u00a0· Kademe Takip v' + window.KT_CONFIG.SURUM))));
     setTimeout(() => kAdi.focus(), 0);
   }
 
