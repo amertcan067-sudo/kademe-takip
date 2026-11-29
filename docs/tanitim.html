@@ -217,7 +217,9 @@
     .iletisim dt { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #9DA1A6; }
     .iletisim dd { margin: 0; font-size: 20px; font-weight: 600; }
     .iletisim dd a { text-decoration: none; }
-    .yer-tutucu { color: var(--pas-acik); }
+    .iletisim dd a { color: #fff; text-decoration: underline; text-decoration-color: rgba(233,162,122,.6); text-underline-offset: 4px; transition: text-decoration-color 300ms var(--egri); }
+    @media (hover: hover) { .iletisim dd a:hover { text-decoration-color: var(--pas-acik); } }
+    .iletisim .eylem { margin-top: 28px; }
     footer { padding: 40px var(--kenar) 48px; color: var(--soluk); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
     footer a { color: var(--yazi-2); }
 
@@ -457,7 +459,7 @@
     </section>
   </main>
 
-  <!-- İletişim: köşeli parantez içindekileri kendi bilgilerinizle değiştirin -->
+  <!-- İletişim -->
   <section class="iletisim belir" id="iletisim">
     <div>
       <h2>Filonuz için teklif ve canlı tanıtım isteyin</h2>
@@ -467,11 +469,12 @@
         <li>Veriler sizin Google hesabınızda</li>
         <li>Bırakırsanız her şey Excel olarak sizde</li>
       </ul>
+      <a class="dugme pas eylem" href="https://wa.me/905528732267?text=Merhaba%2C%20Kademe%20Takip%20i%C3%A7in%20teklif%20ve%20canl%C4%B1%20tan%C4%B1t%C4%B1m%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif isteyin</a>
     </div>
     <dl>
-      <div><dt>Telefon / WhatsApp</dt><dd class="yer-tutucu">[Telefon numarası]</dd></div>
-      <div><dt>E-posta</dt><dd class="yer-tutucu">[E-posta adresi]</dd></div>
-      <div><dt>Yetkili</dt><dd class="yer-tutucu">[Ad Soyad · Firma adı]</dd></div>
+      <div><dt>Yetkili</dt><dd>Mertcan Arslan</dd></div>
+      <div><dt>Telefon / WhatsApp</dt><dd><a href="https://wa.me/905528732267?text=Merhaba%2C%20Kademe%20Takip%20i%C3%A7in%20bilgi%20almak%20istiyorum." target="_blank" rel="noopener">0552 873 22 67</a></dd></div>
+      <div><dt>E-posta</dt><dd><a href="mailto:amertcan067@gmail.com?subject=Kademe%20Takip%20teklif%20talebi">amertcan067@gmail.com</a></dd></div>
     </dl>
   </section>
 
