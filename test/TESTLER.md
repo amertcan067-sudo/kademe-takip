@@ -140,3 +140,21 @@ ve kapatma. JavaScript hatası çıkmadı. T27 (sürüm güncelleme şeridi) de 
 | T49 | K ile aynı işlemi API'den dene (`aylikMaliyet`) | YETKI_YOK; K'nin menüsünde rapor yok | ☐ |
 | T51 | K ve O ile Ana menü / üst menü / ☰ → **Servis raporu** → listede bir iş emrine dokun | Servis raporu açılır; arama plakayla süzer; K'de yalnızca iş emirleri listesi var | ☐ |
 | T50 | O ile bir iş emri → **Servis raporu** → **Ay sonu: tüm araçlar** sekmesi → yazdır | İş emrinin ayının özeti açılır; yazdırınca yalnızca o (yatay A4); **Bu iş emri** sekmesine dönünce servis raporu yerinde. K'de sekme yok | ☐ |
+
+## Ek G – Proje sahibinin sonradan istediği özellik: Toplu Parça Alışı
+
+Önce `APPS_SCRIPT_TEK_DOSYA.gs` (sürüm 1.1.0) Apps Script'e yapıştırılmış, **kurulum** bir kez çalıştırılmış
+(ParcaHareketleri'ne **FaturaTarihi** sütunu eklenir) ve **Yeni sürüm** olarak dağıtılmış olmalı.
+Örnek fatura: Atakul Dizel, ATK2026000009615 (6 kalem, KDV hariç 66.150,00 TL).
+
+| # | Adım | Beklenen sonuç | ✓ |
+|---|---|---|---|
+| TA01 | K ve O/Y ile ana menüye bak | O/Y'de **Toplu Parça Alışı** kutucuğu ve üst menü bağlantısı var; K'de yok, `#/parca/toplu` adresi K'yi ana menüye döndürür | ☐ |
+| TA02 | Firma, fatura no, tarih gir; 6 kalemi Excel'den kopyalayıp ilk Parça kutusuna yapıştır | 6 satır dolar; toplam **66.150,00 TL**; kartı olmayan satırlarda "★ Yeni parça kartı açılacak" | ☐ |
+| TA03 | Bir satıra mevcut kartın adını farklı büyük/küçük harfle yaz, kutudan çık | Mevcut kart seçilir; "★ yeni kart" çıkmaz | ☐ |
+| TA04 | Bir satırın miktarını sil → **Stoğa işle** | O satır kırmızı; "İşaretli satırlarda…" uyarısı; E-Tabloya hiçbir şey yazılmaz | ☐ |
+| TA05 | Miktarı geri yaz → **Stoğa işle** | Yeşil kutu: "6 kalem stoğa işlendi · N yeni parça kartı açıldı (P-…)"; **Stok**'ta kalemler; **ParcaHareketleri**'nde 6 ALIS satırı, FaturaNo ve FaturaTarihi dolu; **Log**'da 1 satır | ☐ |
+| TA06 | **Yeni fatura gir** → aynı firma, fatura no `atk 2026000009615` ile bir kalem gir → **Stoğa işle** | "Bu firmanın … numaralı faturası daha önce işlenmiş (H-…)."; hiçbir şey yazılmaz | ☐ |
+| TA07 | Telefonda (dar ekran) aynı ekranı aç | Her satır bir kart; Parça, Miktar, Birim fiyat, Tutar ve ✕ rahatça kullanılır | ☐ |
+
+Bilgisayarda otomatik testler: `node --test test/birim/` (Apps Script kodu sahte Google ortamında çalışır).

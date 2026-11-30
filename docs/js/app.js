@@ -26,6 +26,7 @@
     [/^\/stok$/, E.stok, ['Ofis', 'Yonetici']],
     [/^\/parca\/yeni$/, E.parcaYeni, ['Ofis', 'Yonetici']],
     [/^\/parca\/alis$/, E.parcaAlis, ['Ofis', 'Yonetici']],
+    [/^\/parca\/toplu$/, E.topluParcaAlis, ['Ofis', 'Yonetici']], // toplu parça alışı (proje sahibinin isteği)
     [/^\/firma\/yeni$/, E.firmaYeni, ['Ofis', 'Yonetici']],
     [/^\/faturalar$/, E.faturalar, ['Ofis', 'Yonetici']],
     [/^\/arsiv$/, E.arsiv, ['Ofis', 'Yonetici']], // proje sahibinin isteğiyle eklendi
@@ -107,7 +108,7 @@
       ['#/sayac', 'Km/Saat'], ['#/yakit', 'Yakıt'], ['#/isemri/yeni', 'İş Emri Aç'],
       ['#/isemri/liste', 'İş Emirleri'], ['#/araclar', 'Araçlar'], ['#/raporlar', 'Servis raporu']
     ];
-    if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar'], ['#/arsiv', 'Arşiv']);
+    if (oy) baglantilar.push(['#/parca/alis', 'Parça Alışı'], ['#/parca/toplu', 'Toplu Parça Alışı'], ['#/stok', 'Stok'], ['#/faturalar', 'Faturalar'], ['#/arsiv', 'Arşiv']);
     baglantilar.push(['./kilavuz.html', 'Yardım']); // kullanım kılavuzu (herkes)
     const simge = (ad, b) => (window.KT_SIMGE ? window.KT_SIMGE(ad, b) : null);
     const menuDugme = h('button', {

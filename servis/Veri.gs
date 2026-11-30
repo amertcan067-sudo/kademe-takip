@@ -5,7 +5,7 @@
  * Kural: sütunlar her zaman BAŞLIK ADIYLA bulunur; sütun numarası koda yazılmaz.
  */
 
-var SURUM_SERVIS = '1.0.5';
+var SURUM_SERVIS = '1.1.0';
 var TZ = 'Europe/Istanbul';
 
 // Bir çalıştırma boyunca geçerli küçük bellek (her istekte sıfırdan başlar).
@@ -67,7 +67,10 @@ function basliklar_(ad) {
  * Sekmede yoksa başlık satırının SONUNA eklenir; hiçbir şey silinmez veya kaydırılmaz.
  * Yazan işlemler (kilit altında) ve kurulum() çağırır; okuyan işlemler sütun yoksa alanı boş geçer.
  */
-var EK_SUTUNLAR = { IsEmirleri: ['SoforAdi', 'YapilanIslem'] };
+var EK_SUTUNLAR = {
+  IsEmirleri: ['SoforAdi', 'YapilanIslem'],
+  ParcaHareketleri: ['FaturaTarihi'] // toplu parça alışı (proje sahibinin isteği)
+};
 
 function ekSutunlariHazirla_(ad) {
   var gerekli = EK_SUTUNLAR[ad];
@@ -197,6 +200,36 @@ function ekle_(ad, kayit) {
   b.sh.appendRow(satir);
 }
 
+/**
+ * Birden çok kaydı son dolu satırın altına TEK setValues ile yazar (toplu parça alışı).
+ * Tek yazma: yarıda kalma riski en aza iner. kayitlar boşsa hiçbir şey yapmaz.
+ */
+function topluEkle_(ad, kayitlar) {
+  if (!kayitlar || !kayitlar.length) return;
+  var b = basliklar_(ad);
+  delete _kt.tablo[ad];
+  satirYeriAc_(ad, kayitlar.length);
+  var satirlar = kayitlar.map(function (kayit) {
+    var satir = [];
+    for (var i = 0; i < b.sutunSayisi; i++) satir.push('');
+    Object.keys(kayit).forEach(function (k) {
+      satir[sutunNo_(ad, k)] = hucreDegeri_(kayit[k]);
+    });
+    return satir;
+  });
+  b.sh.getRange(b.sh.getLastRow() + 1, 1, satirlar.length, b.sutunSayisi).setValues(satirlar);
+}
+
+/**
+ * Son dolu satırın altında 'adet' kadar boş satır yoksa sayfanın sonuna satır ekler.
+ * (getRange sayfanın satır sayısını aşamaz; appendRow'un aksine setValues sayfayı büyütmez.)
+ */
+function satirYeriAc_(ad, adet) {
+  var sh = basliklar_(ad).sh;
+  var eksik = sh.getLastRow() + adet - sh.getMaxRows();
+  if (eksik > 0) sh.insertRowsAfter(sh.getMaxRows(), eksik);
+}
+
 /** Bir satırda yalnızca verilen sütunları değiştirir. Döner: değişen alanların eski değerleri. */
 function guncelle_(ad, satirNo, degisiklik) {
   var b = basliklar_(ad);
@@ -250,6 +283,14 @@ function yeniNo_(ad, onek, hane) {
     }
   }
   return onek + String(enBuyuk + 1).padStart(hane, '0');
+}
+
+/** yeniNo_ ile aynı kural; ardışık 'adet' kadar numara. Ör. yeniNolar_('Parcalar','P-',4,2) → ['P-0008','P-0009'] */
+function yeniNolar_(ad, onek, hane, adet) {
+  var ilk = parseInt(yeniNo_(ad, onek, hane).substring(onek.length), 10);
+  var sonuc = [];
+  for (var i = 0; i < adet; i++) sonuc.push(onek + String(ilk + i).padStart(hane, '0'));
+  return sonuc;
 }
 
 /* ------------------------------------------------------------------ */

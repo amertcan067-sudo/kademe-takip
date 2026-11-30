@@ -3,7 +3,7 @@
 //
 // ÖNEMLİ: Güncelleme yaptığınızda bu SURUM'u config.js'deki SURUM ile aynı değere getirin.
 // Tarayıcı yeni sürümü ancak bu dosya değiştiğinde fark eder.
-const SURUM = '1.8.4';
+const SURUM = '1.9.0';
 const ONBELLEK = 'kt-' + SURUM;
 
 const KABUK = [
@@ -28,6 +28,7 @@ const KABUK = [
   './js/api.js',
   './js/foto.js',
   './js/zip.js',
+  './js/toplu.js',
   './js/ekranlar.js',
   './js/app.js',
   './icons/icon-192.png',

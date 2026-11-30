@@ -49,7 +49,7 @@ Rehberde geçen birkaç terim:
    `servis/Kod.gs` dosyasının içeriğini yapıştırın.
 4. Diğer dosyalar için: **Dosyalar** yanındaki **+** → **Komut dosyası** → adı uzantısız yazın
    (ör. `Veri`; editör `.gs`'yi kendisi ekler) → içeriği yapıştırın. Şu dosyaların hepsini ekleyin:
-   `Veri`, `Oturum`, `Islemler`, `Maliyet`, `Dosya`, `Kurulum`.
+   `Veri`, `Oturum`, `Islemler`, `Maliyet`, `Dosya`, `Kurulum`, `TopluAlis`.
 5. **appsscript.json:** Soldaki dişli simgesi (**Proje Ayarları**) → **"appsscript.json" manifest dosyasını
    düzenleyicide göster** kutusunu işaretleyin. Editöre dönün, `appsscript.json` dosyasını açın, içeriğini
    silip `servis/appsscript.json` içeriğini yapıştırın.
@@ -133,6 +133,13 @@ Rehberde geçen birkaç terim:
    **Sürüm: Yeni sürüm** → **Dağıt**.
 3. ❗ **"Yeni dağıtım" OLUŞTURMAYIN.** Yeni dağıtım yeni bir adres verir; uygulamadaki `SERVIS_URL`
    eski adreste kalır ve uygulama çalışmaz.
+
+**Servis 1.1.0 (Toplu Parça Alışı) için bir kerelik:**
+1. Editörde **+ → Komut dosyası** → adı `TopluAlis` → `servis/TopluAlis.gs` içeriğini yapıştırın.
+2. `Veri.gs` ve `Kod.gs` içeriğini depodakilerle değiştirin, kaydedin.
+3. `Kurulum.gs` → `kurulum` fonksiyonunu bir kez çalıştırın: **ParcaHareketleri** sekmesinin sonuna
+   **FaturaTarihi** sütunu eklenir (hiçbir şey silinmez).
+4. Yukarıdaki gibi **Dağıtımları yönet → Düzenle → Yeni sürüm → Dağıt**.
 
 **Uygulama (docs/) değiştiyse:**
 1. GitHub'da değişen dosyaları güncelleyin (dosyayı açıp kalemle düzenleyin ya da **Add file → Upload files**).

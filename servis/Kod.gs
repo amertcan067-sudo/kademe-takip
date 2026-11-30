@@ -36,6 +36,7 @@ function islemTablosu_() {
     faturaGir:         { fn: faturaGir,         roller: 'OY',  yazma: true },
     bekleyenFaturalar: { fn: bekleyenFaturalar, roller: 'OY' },
     faturaDosyasiEkle: { fn: faturaDosyasiEkle, roller: 'OY',  yazma: true }, // proje sahibinin isteğiyle eklendi
+    topluParcaAlis:    { fn: topluParcaAlis,    roller: 'OY',  yazma: true }, // proje sahibinin isteğiyle eklendi (toplu parça alışı)
     dosyaGetir:        { fn: dosyaGetir,        roller: 'KOY' }, // fatura dosyaları K'ye verilmez (Dosya.gs)
     arsivVerisi:       { fn: arsivVerisi,       roller: 'OY' }, // proje sahibinin isteğiyle eklendi; yalnızca okur
     aylikMaliyet:      { fn: aylikMaliyet,      roller: 'OY' }, // proje sahibinin isteğiyle eklendi; yalnızca okur

@@ -464,8 +464,16 @@
     return { kok, input: dugmeler[0], deger: () => deger };
   }
 
-  /** Aramalı liste (yazdıkça süzülen). secenekler: [{deger, etiket, nesne}] */
-  function aramaliSecim(secenekler, secince, yerTutucu) {
+  /**
+   * Aramalı liste (yazdıkça süzülen). secenekler: [{deger, etiket, nesne}]
+   * ayar (isteğe bağlı, Toplu Parça Alışı için):
+   *   serbest: true  → listede olmayan yazı silinmez (yeni parça adı olarak kalır)
+   *   eslestir(metin) → seçenek|null: kutudan çıkınca yazı bir seçeneğe karşılık geliyorsa o seçilir
+   *   yazinca()      → yazı her değiştiğinde (serbest kipte durum göstermek için)
+   */
+  function aramaliSecim(secenekler, secince, yerTutucu, ayar) {
+    ayar = ayar || {};
+    const serbest = !!ayar.serbest;
     let secili = null;
     let aktif = -1;
     let gorunen = [];
@@ -491,8 +499,15 @@
           role: 'option', class: 'secim-oge', id: listeId + '-' + i, 'aria-selected': 'false',
           onmousedown: (e) => { e.preventDefault(); sec(s); }
         }, s.etiket))
-        : [h('li', { class: 'secim-bos' }, 'Sonuç yok')]));
+        : [h('li', { class: 'secim-bos' }, serbest ? 'Listede yok: yeni parça kartı açılacak' : 'Sonuç yok')]));
       ac(true);
+    }
+    /** Serbest kipte: yazı bir seçeneğe karşılık geliyorsa onu seç. */
+    function eslestirDene() {
+      const m = input.value.trim();
+      const e = m && ayar.eslestir ? ayar.eslestir(m) : null;
+      if (e) sec(e);
+      return !!e;
     }
     function vurgula(i) {
       aktif = i;
@@ -511,12 +526,15 @@
     input.addEventListener('input', () => {
       if (secili) { secili = null; if (secince) secince(null); }
       ciz();
+      if (ayar.yazinca) ayar.yazinca();
     });
     input.addEventListener('focus', () => { if (!secili) ciz(); });
     input.addEventListener('click', () => { if (secili) { input.select(); ciz(); } });
     input.addEventListener('blur', () => setTimeout(() => {
       ac(false);
-      if (!secili) input.value = '';
+      if (secili) return;
+      if (!serbest) input.value = '';
+      else if (!eslestirDene() && ayar.yazinca) ayar.yazinca();
     }, 150));
     input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') { e.preventDefault(); if (liste.hidden) ciz(); vurgula(Math.min(aktif + 1, gorunen.length - 1)); }
@@ -524,6 +542,7 @@
       else if (e.key === 'Enter' && !liste.hidden) {
         e.preventDefault();
         if (aktif >= 0 && gorunen[aktif]) sec(gorunen[aktif]);
+        else if (serbest) { ac(false); if (!eslestirDene() && ayar.yazinca) ayar.yazinca(); }
         else if (gorunen.length === 1) sec(gorunen[0]);
       } else if (e.key === 'Escape') ac(false);
     });
@@ -535,7 +554,15 @@
       deger: () => (secili ? secili.deger : ''),
       secili: () => secili,
       ayarla: (deger) => sec(secenekler.find((s) => s.deger === deger) || null),
-      temizle: () => sec(null)
+      temizle: () => sec(null),
+      /** Serbest kipte yazılan metin (seçim yoksa yeni parça adı). */
+      metin: () => input.value.trim(),
+      /** Serbest kipte metni koyar; bir seçeneğe karşılık geliyorsa onu seçer. */
+      metinAyarla: (m) => {
+        if (secili) { secili = null; if (secince) secince(null); }
+        input.value = String(m || '');
+        if (!eslestirDene() && ayar.yazinca) ayar.yazinca();
+      }
     };
   }
 
@@ -787,6 +814,7 @@
     if (oy) {
       gruplar.push(grup('Depo ve faturalar', [
         kutucuk('#/parca/alis', 'paket', 'Parça Alışı', 'Faturalı parça girişi'),
+        kutucuk('#/parca/toplu', 'paket', 'Toplu Parça Alışı', 'Bir faturanın bütün kalemleri'),
         kutucuk('#/stok', 'stok', 'Stok', 'Mevcut stok ve değeri'),
         kutucuk('#/faturalar', 'fatura', 'Bekleyen Faturalar', 'Dış servis faturaları')
       ], 'amber'));
@@ -2191,6 +2219,229 @@
     kap.appendChild(f.el);
   }
 
+  /* ---------------- Toplu Parça Alışı (proje sahibinin isteği) ---------------- */
+  // Bir faturanın bütün kalemleri tek ekranda; kartı olmayan parçanın kartı satırdan açılır.
+  // Tasarım: tasarim/2026-11-30-toplu-parca-alisi-tasarim.md · Servis: topluParcaAlis
+  const TOPLU_EN_FAZLA = 50;
+
+  function topluParcaAlis(kap) {
+    const T = window.KT_TOPLU;
+    const d = veri();
+    baslik(kap, 'Toplu Parça Alışı', undefined, 'Bir faturanın bütün kalemlerini tek seferde stoğa işleyin.');
+
+    const norm = (s) => String(s || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/\s+/g, ' ').trim();
+    const secenekler = parcaSecenekleri().filter((s) => s.nesne.aktif !== 'Hayir');
+    const birimler = (d.listeler && d.listeler.Birim) || [];
+    const varsayilanBirim = birimler.includes('Adet') ? 'Adet' : (birimler[0] || '');
+
+    /** Yazı mevcut bir kartın koduna, adına ya da liste etiketine tam karşılık geliyorsa o kart. */
+    function eslestir(metin) {
+      const m = norm(metin);
+      if (!m) return null;
+      return secenekler.find((s) => norm(s.deger) === m || norm(s.nesne.parcaAdi) === m || norm(s.etiket) === m) || null;
+    }
+
+    const f = new Form({ class: 'form toplu-form' });
+    const firma = aramaliSecim(firmaSecenekleri(), null, 'Firma adı yazın…');
+    const satirKap = h('div', { class: 'toplu-satirlar' });
+    const ozet = h('div', { class: 'toplu-ozet', 'aria-live': 'polite' });
+    const ekleDugme = h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => { const y = satirEkle(); if (y) y.parca.input.focus(); } },
+      S('arti', 18), 'Satır ekle');
+    const dugme = h('button', { type: 'submit', class: 'btn btn-birincil' }, 'Stoğa işle');
+    const sonucKutu = h('div', { class: 'basari-kutu toplu-sonuc-kutu', hidden: true, role: 'status' });
+    const satirlar = [];
+    let kimlik = null; // {id, govde}: T.kimlikSec ile yönetilir
+
+    function durum(s) {
+      const sec = s.parca.secili();
+      return { parca: sec ? sec.deger : s.parca.metin(), miktar: T.sayiOku(s.miktar.value), birimFiyat: T.sayiOku(s.fiyat.value) };
+    }
+
+    function toplamGuncelle() {
+      const ds = satirlar.map(durum);
+      const n = ds.filter((x) => T.satirDurumu(x) === 'tamam').length;
+      ozet.replaceChildren(h('span', null, n + ' kalem'), h('span', null, 'Toplam (KDV hariç): ', h('strong', null, B.para(T.toplam(ds)) || '0,00 TL')));
+    }
+
+    function guncelle(s) {
+      const yeni = !s.parca.secili() && s.parca.metin() !== '';
+      s.yeniAlan.hidden = !yeni;
+      const x = durum(s);
+      const tutarVar = typeof x.miktar === 'number' && isFinite(x.miktar) && typeof x.birimFiyat === 'number' && isFinite(x.birimFiyat);
+      s.tutar.textContent = tutarVar ? B.para(T.round2(x.miktar * x.birimFiyat)) : '—';
+      s.el.classList.remove('satir-hata');
+      toplamGuncelle();
+    }
+
+    function sayiYaz(input, n) {
+      input.value = T.sayiMetni(n); // hassasiyet korunur (B.sayi 2 ondalığa yuvarlar)
+    }
+
+    /** Excel'den yapıştırma: sekme/satır sonu içeren metin satırlara dağıtılır. */
+    function yapistir(e, s) {
+      const metin = (e.clipboardData || window.clipboardData).getData('text');
+      if (!/[\t\n]/.test(metin)) return;
+      e.preventDefault();
+      const gelen = T.yapistirAyristir(metin);
+      let i = satirlar.indexOf(s);
+      for (const x of gelen) {
+        const hedef = satirlar[i] || satirEkle();
+        if (!hedef) break;
+        hedef.parca.metinAyarla(x.parca);
+        sayiYaz(hedef.miktar, x.miktar);
+        sayiYaz(hedef.fiyat, x.birimFiyat);
+        guncelle(hedef);
+        i++;
+      }
+      bildir(gelen.length + ' satır yapıştırıldı. Kontrol edip "Stoğa işle"ye basın.');
+    }
+
+    function satirEkle() {
+      if (satirlar.length >= TOPLU_EN_FAZLA) {
+        bildir('Bir faturada en fazla ' + TOPLU_EN_FAZLA + ' kalem girilebilir.', 'uyari');
+        return null;
+      }
+      const s = {};
+      s.parca = aramaliSecim(secenekler, () => guncelle(s), 'Parça kodu, adı ya da yeni parça adı',
+        { serbest: true, eslestir, yazinca: () => guncelle(s) });
+      s.parca.input.setAttribute('aria-label', 'Parça');
+      s.miktar = sayiGirisi(false, { placeholder: 'Miktar', 'aria-label': 'Miktar', class: 'toplu-miktar' });
+      s.fiyat = sayiGirisi(false, { placeholder: 'Birim fiyat', 'aria-label': 'Birim fiyat (KDV hariç, TL)', class: 'toplu-fiyat' });
+      s.tutar = h('div', { class: 'toplu-tutar', 'aria-label': 'Tutar' }, '—');
+      s.birim = secimKutusu(birimler, varsayilanBirim);
+      s.birim.setAttribute('aria-label', 'Yeni kartın birimi');
+      s.kategori = metinGirisi({ placeholder: 'Kategori (isteğe bağlı)', 'aria-label': 'Yeni kartın kategorisi' });
+      s.yeniAlan = h('div', { class: 'toplu-yeni', hidden: true },
+        rozet('★ Yeni parça kartı açılacak', 'uyari'), s.birim, s.kategori);
+      s.sil = h('button', { type: 'button', class: 'btn btn-hayalet btn-kucuk toplu-sil', 'aria-label': 'Satırı sil', onclick: () => satirSil(s) },
+        S('kapat', 18));
+      s.el = h('div', { class: 'toplu-satir' }, h('div', { class: 'toplu-parca' }, s.parca.kok, s.yeniAlan), s.miktar, s.fiyat, s.tutar, s.sil);
+      [s.miktar, s.fiyat].forEach((i) => i.addEventListener('input', () => guncelle(s)));
+      s.parca.input.addEventListener('paste', (e) => yapistir(e, s));
+      s.fiyat.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && satirlar[satirlar.length - 1] === s) {
+          const y = satirEkle();
+          if (y) y.parca.input.focus();
+        }
+      });
+      satirlar.push(s);
+      satirKap.appendChild(s.el);
+      toplamGuncelle();
+      return s;
+    }
+
+    function satirSil(s) {
+      if (satirlar.length === 1) { // son satır silinmez, temizlenir
+        s.parca.metinAyarla('');
+        s.miktar.value = '';
+        s.fiyat.value = '';
+        guncelle(s);
+        return;
+      }
+      satirlar.splice(satirlar.indexOf(s), 1);
+      s.el.remove();
+      toplamGuncelle();
+    }
+
+    // Satırlarda Enter formu göndermesin (fiyat alanında yeni satır ekler).
+    satirKap.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
+
+    f.el.append(
+      f.alan('firmaId', 'Firma', firma, { zorunlu: true }),
+      h('p', { class: 'alan-aciklama toplu-firma-ek' }, 'Firma listede yoksa: ', h('a', { href: '#/firma/yeni' }, 'Firma ekle')),
+      h('div', { class: 'iki-sutun' },
+        f.alan('faturaNo', 'Fatura no', metinGirisi(), { zorunlu: true }),
+        f.alan('faturaTarihi', 'Fatura tarihi', tarihGirisi(B.bugun()), { zorunlu: true })),
+      h('div', { class: 'toplu-baslik', 'aria-hidden': 'true' },
+        h('span', null, 'Parça'), h('span', null, 'Miktar'), h('span', null, 'Birim fiyat (KDV hariç)'), h('span', { class: 'sayi' }, 'Tutar'), h('span')),
+      satirKap,
+      h('div', { class: 'dugmeler' }, ekleDugme),
+      h('p', { class: 'alan-aciklama' }, 'İpucu: Excel\'den Parça, Miktar, Birim fiyat sütunlarını kopyalayıp ilk Parça kutusuna yapıştırabilirsiniz.'),
+      ozet,
+      dugme);
+
+    f.gonderim(dugme, async () => {
+      satirlar.forEach((s) => s.el.classList.remove('satir-hata'));
+      const gonderilen = [];
+      const istekSatirlari = [];
+      let sorunlu = null;
+      satirlar.forEach((s) => {
+        const x = durum(s);
+        const dr = T.satirDurumu(x);
+        if (dr === 'bos') return;
+        if (dr !== 'tamam') {
+          s.el.classList.add('satir-hata');
+          if (!sorunlu) sorunlu = s;
+          return;
+        }
+        const sec = s.parca.secili();
+        gonderilen.push(s);
+        istekSatirlari.push(sec
+          ? { parcaKodu: sec.deger, miktar: x.miktar, birimFiyat: x.birimFiyat }
+          : { yeniParca: { parcaAdi: s.parca.metin(), birim: s.birim.value, kategori: s.kategori.value.trim() }, miktar: x.miktar, birimFiyat: x.birimFiyat });
+      });
+      if (sorunlu) {
+        f.hata(null, 'İşaretli satırlarda parça, miktar ve birim fiyat eksiksiz ve sıfırdan büyük olmalı.');
+        sorunlu.parca.input.focus();
+        throw { kod: 'ON_DOGRULAMA' };
+      }
+      if (!gonderilen.length) {
+        f.hata(null, 'En az bir kalem girin.');
+        throw { kod: 'ON_DOGRULAMA' };
+      }
+      const istek = T.istekHazirla({ firmaId: firma.deger(), faturaNo: f.deger('faturaNo'), faturaTarihi: f.deger('faturaTarihi') }, istekSatirlari);
+      // Aynı gövde → aynı kimlik (zaman aşımından sonra tekrar güvenli); değiştiyse yeni kimlik.
+      kimlik = T.kimlikSec(kimlik, istek, () => API().yeniId());
+      let s;
+      try {
+        s = await API().cagir('topluParcaAlis', istek, { istekId: kimlik.id });
+      } catch (hata) {
+        const m = hata && /^satir:(\d+)$/.exec(hata.alan || '');
+        const hs = m ? gonderilen[Number(m[1]) - 1] : null;
+        if (hs) {
+          f.hata(null, hata.mesaj);
+          hs.el.classList.add('satir-hata');
+          hs.parca.input.focus();
+          throw { kod: 'ON_DOGRULAMA' };
+        }
+        throw hata;
+      }
+
+      kimlik = null; // başarı: bir sonraki kayıt yeni kimlik alır
+
+      // Başarı: ekrandaki parça listesini hemen güncelle (tazesi arka planda gelir).
+      // Adlar sunucunun döndürdüğü parça kodlarından bulunur (satır sırasına güvenilmez).
+      const yerel = d.parcalar || (d.parcalar = []);
+      const adlar = {};
+      yerel.forEach((p) => { adlar[p.parcaKodu] = p.parcaAdi; });
+      s.yeniParcalar.forEach((p) => {
+        adlar[p.parcaKodu] = p.parcaAdi;
+        const y = istekSatirlari.find((x) => x.yeniParca && x.yeniParca.parcaAdi === p.parcaAdi);
+        yerel.push({ parcaKodu: p.parcaKodu, parcaAdi: p.parcaAdi, birim: y ? y.yeniParca.birim : '', minStok: 0, stok: 0, ortMaliyet: 0, aktif: 'Evet' });
+      });
+      s.hareketler.forEach((x) => { const p = yerel.find((q) => q.parcaKodu === x.parcaKodu); if (p) p.stok = x.yeniStok; });
+
+      const yeniKodlar = s.yeniParcalar.map((p) => p.parcaKodu);
+      sonucKutu.replaceChildren(
+        h('p', null, S('tamam', 20), h('strong', null, ' ' + s.hareketler.length + ' kalem stoğa işlendi'),
+          yeniKodlar.length ? ' · ' + yeniKodlar.length + ' yeni parça kartı açıldı (' + yeniKodlar.join(', ') + ')' : '',
+          ' · Toplam (KDV hariç): ' + B.para(s.toplam)),
+        h('ul', { class: 'toplu-sonuc' }, s.hareketler.map((x) =>
+          h('li', null, x.parcaKodu + ' · ' + (adlar[x.parcaKodu] || '') + ' — yeni stok: ' + B.sayi(x.yeniStok)))),
+        h('div', { class: 'dugmeler' },
+          h('button', { type: 'button', class: 'btn btn-kucuk', onclick: () => { kap.replaceChildren(); topluParcaAlis(kap); } }, 'Yeni fatura gir'),
+          h('a', { class: 'btn btn-kucuk', href: '#/stok' }, 'Stoğa git')));
+      f.el.hidden = true;
+      sonucKutu.hidden = false;
+      sonucKutu.scrollIntoView({ block: 'nearest' });
+      bildir(s.hareketler.length + ' kalem stoğa işlendi.');
+      APP().verileriYenile();
+    });
+
+    kap.append(sonucKutu, f.el);
+    for (let i = 0; i < 3; i++) satirEkle();
+  }
+
   /* ---------------- Parça Ekle ---------------- */
   function parcaYeni(kap) {
     baslik(kap, 'Parça Ekle');
@@ -2338,6 +2589,6 @@
   window.KT_UI = { h, bildir, onayIste, rozet, listeAnimasyonu };
   window.KT_EKRAN = {
     giris, ana, sayac, yakit, isEmriYeni, isEmriListe, isEmriDetay,
-    araclar, aracYeni, aracDetay, stok, parcaAlis, parcaYeni, firmaYeni, faturalar, arsiv, servisRaporu, aylikRapor, raporlar
+    araclar, aracYeni, aracDetay, stok, parcaAlis, topluParcaAlis, parcaYeni, firmaYeni, faturalar, arsiv, servisRaporu, aylikRapor, raporlar
   };
 })();

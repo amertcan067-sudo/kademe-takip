@@ -324,7 +324,7 @@
                 <ul>
                   <li><strong>Kayıt</strong>: Km/Saat Gir, Yakıt Gir, İş Emri Aç (en sık kullanılanlar).</li>
                   <li><strong>Takip</strong>: Açık İşler (yanında sayı), Araçlar, Servis raporu, Kullanım kılavuzu.</li>
-                  <li><strong>Depo ve faturalar</strong> <span class="etiket e-o">Ofis</span>: Parça Alışı, Stok, Bekleyen Faturalar.</li>
+                  <li><strong>Depo ve faturalar</strong> <span class="etiket e-o">Ofis</span>: Parça Alışı, Toplu Parça Alışı, Stok, Bekleyen Faturalar.</li>
                   <li><strong>Tanımlar</strong> <span class="etiket e-o">Ofis</span>: Araç ekle, Parça ekle, Firma ekle, Arşiv indir.</li>
                 </ul>
               </li>
@@ -612,6 +612,17 @@
         </ol>
         <div class="kutu ipucu"><strong>Ortalama maliyet nedir?</strong>Aynı parça farklı fiyatlarla alındığında, elinizdeki stoğun ortalama birim fiyatıdır. Parça iş emrine çıkılırken bu fiyattan maliyetlendirilir.</div>
         <figure class="masaustu"><div class="ekran"><img src="./kilavuz/24-parca-alisi.webp" width="1280" height="860" alt="Parça Alışı formu" loading="lazy"></div><figcaption>Parça Alışı</figcaption></figure>
+        <h3>Toplu Parça Alışı</h3>
+        <p>Bir faturada birden çok kalem varsa hepsini tek ekrandan girin: Ana menü → <span class="tus">Toplu Parça Alışı</span>.</p>
+        <ol class="adimlar">
+          <li><strong>Firma</strong>, <strong>Fatura no</strong> ve <strong>Fatura tarihi</strong>ni bir kez girin. Firma listede yoksa önce <strong>Firma ekle</strong>.</li>
+          <li>Her kalem için bir satır: <strong>Parça</strong> (kod veya ad yazıp seçin), <strong>Miktar</strong>, <strong>Birim fiyat (KDV hariç)</strong>. Tutar ve alttaki toplam kendiliğinden hesaplanır.</li>
+          <li>Parçanın kartı yoksa adını yazın: satırda <strong>★ Yeni parça kartı açılacak</strong> çıkar; birimini (Adet, Litre…) ve isteğe bağlı kategorisini seçin. Kart, kayıtla birlikte açılır.</li>
+          <li><span class="tus ikincil">+ Satır ekle</span> ile satır ekleyin, ✕ ile silin. Son satırın fiyatında Enter'a basınca da yeni satır açılır.</li>
+          <li><span class="tus">Stoğa işle</span>. Bütün kalemler tek seferde stoğa girer; yeşil kutuda her parçanın yeni stoğu görünür.</li>
+        </ol>
+        <div class="kutu ipucu"><strong>Excel'den yapıştırma</strong>Parça, Miktar, Birim fiyat sütunlarını Excel'den kopyalayıp ilk satırın Parça kutusuna yapıştırın; satırlar kendiliğinden dolar. "28 Adet", "525,00 TL" gibi yazılar da okunur.</div>
+        <div class="kutu ipucu"><strong>Aynı fatura iki kez girilemez</strong>Aynı firmanın aynı numaralı faturası (boşluk ve büyük/küçük harf farkı önemsiz) daha önce stoğa işlendiyse kayıt yapılmaz. Bir satırda hata varsa hiçbir kalem kaydedilmez; hatalı satır kırmızı işaretlenir.</div>
         <h3>Parça ekle</h3>
         <p>Yeni bir parça tanımlar: <strong>Parça adı</strong>, <strong>Birim</strong> (Adet, Litre, Set…), <strong>Minimum stok</strong> (bunun altına düşünce “Kritik” olur), isteğe bağlı kategori, uyumlu araç türleri, raf yeri → <span class="tus">Parçayı kaydet</span>. Kod (P-0005 gibi) kendiliğinden verilir; stok 0 başlar, alış yapınca artar. Aynı adla ikinci parça açılamaz.</p>
         <h3>Firma ekle</h3>
