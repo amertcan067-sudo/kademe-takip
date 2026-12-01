@@ -969,3 +969,12 @@ details[open] > :not(summary) { animation: bolumAc var(--sure) var(--ease-out); 
   .toplu-tutar { grid-column: 1 / -1; grid-row: 3; min-height: 0; }
   .toplu-yeni { grid-template-columns: 1fr; }
 }
+
+/* ---------------- Servis raporundan kayıt silme ---------------- */
+.satir-dugmeler { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.kayit-sil { margin-top: 24px; }
+.kayit-sil h3 { font-size: 16px; margin: 16px 0 6px; }
+.sil-liste { list-style: none; margin: 0; padding: 0; }
+.sil-liste li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--renk-cizgi); }
+.sil-liste li span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+@media print { .kayit-sil { display: none !important; } }

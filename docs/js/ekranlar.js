@@ -1461,6 +1461,92 @@
         'Kademe Takip · Rapor tarihi: ' + B.tarihSaat(isoGun(simdi) + 'T' + String(simdi.getHours()).padStart(2, '0') + ':' + String(simdi.getMinutes()).padStart(2, '0')) +
         (kullanici ? ' · Hazırlayan: ' + kullanici : '')));
     isEmriBolumu.appendChild(belge);
+    if (oy) isEmriBolumu.appendChild(kayitSilBolumu(d));
+  }
+
+  /* ---------------- Servis raporundan kayıt silme (proje sahibinin isteği; Ofis/Yönetici) ---------------- */
+  // Sunucu satırı kaldırmaz, içeriğini temizler; silinen kaydın tamamı Log sekmesine yazılır (KayitSil.gs).
+  function silmeHatasi(e) {
+    if (!e || e.kod === 'IPTAL' || e.kod === 'OTURUM_YOK') return;
+    bildir(e.kod === 'DOGRULAMA' && e.mesaj === 'Geçersiz işlem.'
+      ? 'Silme için Google tarafındaki kodun güncellenmesi gerekiyor (KayitSil.gs ekleyip "Dağıt → Dağıtımları yönet → Yeni sürüm").'
+      : (e.mesaj || 'Beklenmeyen bir hata oluştu'), 'hata');
+  }
+
+  /** Onay sorar, silme işlemini çağırır. Döner: başarılıysa sunucu cevabı, değilse null. */
+  async function silmeOnayliCagir(dugme, mesaj, islem, veriler) {
+    const onay = await onayIste(mesaj, 'Evet, sil', 'Vazgeç', true);
+    if (!onay) return null;
+    const eski = Array.from(dugme.childNodes);
+    dugme.disabled = true;
+    dugme.textContent = 'Siliniyor…';
+    try {
+      return await API().cagir(islem, veriler);
+    } catch (e) {
+      silmeHatasi(e);
+      return null;
+    } finally {
+      if (dugme.isConnected) { dugme.disabled = false; dugme.replaceChildren(...eski); }
+    }
+  }
+
+  function isEmriSilDugmesi(isEmriNo, kucuk, sonra) {
+    const dugme = h('button', { type: 'button', class: 'btn btn-tehlike' + (kucuk ? ' btn-kucuk' : ''), 'aria-label': isEmriNo + ' iş emrini sil' },
+      S('kapat', kucuk ? 16 : 20), kucuk ? 'Sil' : 'İş emrini tamamen sil');
+    dugme.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const s = await silmeOnayliCagir(dugme,
+        isEmriNo + ' iş emri ve ona bağlı bütün işçilik, parça ve dış servis kayıtları silinecek. ' +
+        'Kullanılan parçalar stoğa geri döner. Bu işlem geri alınamaz (silinenler Log sekmesinde kalır). Silinsin mi?',
+        'isEmriSil', { isEmriNo });
+      if (!s) return;
+      const n = s.silinen || {};
+      bildir(isEmriNo + ' silindi' + (n.iscilik || n.parca || n.disServis
+        ? ' (' + [n.iscilik ? n.iscilik + ' işçilik' : '', n.parca ? n.parca + ' parça' : '', n.disServis ? n.disServis + ' dış servis' : ''].filter(Boolean).join(', ') + ' kaydıyla).'
+        : '.'));
+      APP().verileriYenile();
+      sonra();
+    });
+    return dugme;
+  }
+
+  function kayitSilBolumu(d) {
+    const ie = d.isEmri;
+    const satirSil = (tur, kayitId, aciklama) => {
+      const dugme = h('button', { type: 'button', class: 'btn btn-tehlike btn-kucuk', 'aria-label': aciklama + ' sil' }, S('kapat', 16), 'Sil');
+      dugme.addEventListener('click', async () => {
+        const ek = tur === 'parca' ? ' Parça stoğa geri döner.' : tur === 'disServis' ? ' Araç hâlâ dışarıda görünüyorsa durumu düzeltilir.' : '';
+        const s = await silmeOnayliCagir(dugme, aciklama + ' silinecek.' + ek + ' Silinsin mi?', 'kayitSil', { tur, kayitId });
+        if (!s) return;
+        bildir('Kayıt silindi.');
+        APP().verileriYenile();
+        APP().yenidenCiz();
+      });
+      return dugme;
+    };
+    const liste = (baslikMetni, satirlar) => [
+      h('h3', null, baslikMetni),
+      satirlar.length
+        ? h('ul', { class: 'sil-liste' }, satirlar.map(([metin, dugme]) => h('li', null, h('span', null, metin), dugme)))
+        : h('p', { class: 'soluk' }, 'Kayıt yok.')];
+
+    return h('section', { class: 'kart kayit-sil', 'aria-label': 'Kayıt sil' },
+      h('h2', { style: 'margin-top:0' }, 'Kayıt sil'),
+      h('p', { class: 'soluk' }, 'Yanlış girilmiş bir satırı silebilirsiniz. Bu bölüm yazdırılmaz.'),
+      liste('İşçilik', d.iscilik.map((r) => {
+        const m = B.tarih(r.tarih) + ' · ' + (r.calisan || 'Belirtilmemiş') + ' · ' + B.sayi(r.saat) + ' saat' + (r.tutar !== undefined ? ' · ' + B.para(r.tutar) : '');
+        return [m, satirSil('iscilik', r.kayitId, 'İşçilik kaydı (' + m + ')')];
+      })),
+      liste('Parça', d.parcaHareketleri.map((r) => {
+        const m = r.parcaKodu + ' · ' + (r.parcaAdi || '') + ' · ' + B.sayi(r.miktar) + ' ' + (r.birim || '') + (r.tur === 'IADE' ? ' (iade)' : '');
+        return [m, satirSil('parca', r.hareketId, 'Parça kaydı (' + m + ')')];
+      })),
+      liste('Dış servis', d.disServis.map((r) => {
+        const m = (r.firmaAdi || r.firmaId) + ' · ' + r.yapilanIs + ' · ' + B.tarih(r.gonderimTarihi);
+        return [m, satirSil('disServis', r.kayitId, 'Dış servis kaydı (' + m + ')')];
+      })),
+      h('div', { class: 'dugmeler', style: 'margin-top:16px' },
+        isEmriSilDugmesi(ie.isEmriNo, false, () => { location.hash = '#/raporlar'; })));
   }
 
   /* ---------------- Aylık araç maliyet raporu (proje sahibinin isteğiyle eklendi) ---------------- */
@@ -1612,7 +1698,9 @@
       { baslik: 'Şikâyet', deger: (r) => (r.sikayet.length > 60 ? r.sikayet.slice(0, 60) + '…' : r.sikayet) },
       { baslik: 'Durum', deger: (r) => ieDurumRozet(r.durum) },
       { baslik: 'Açılış', deger: (r) => B.tarih(r.acilisTarihi) },
-      { baslik: '', deger: (r) => h('a', { class: 'btn btn-kucuk', href: '#/rapor/' + encodeURIComponent(r.isEmriNo) }, S('belge', 16), 'Raporu aç'), sinif: 'tek-satir' }
+      { baslik: '', deger: (r) => h('span', { class: 'satir-dugmeler' },
+        h('a', { class: 'btn btn-kucuk', href: '#/rapor/' + encodeURIComponent(r.isEmriNo) }, S('belge', 16), 'Raporu aç'),
+        oy ? isEmriSilDugmesi(r.isEmriNo, true, () => APP().yenidenCiz()) : null), sinif: 'tek-satir' }
     ], liste, raporaGit, 'Aramanıza uyan iş emri yok.');
     sonuc.appendChild(st.kok);
     const norm = (s) => String(s).replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/\s+/g, '');

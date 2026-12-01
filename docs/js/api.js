@@ -9,7 +9,7 @@
   const YAZMA_ISLEMLERI = new Set([
     'aracEkle', 'aracGuncelle', 'sayacKaydet', 'yakitKaydet', 'isEmriAc', 'isEmriGuncelle',
     'iscilikEkle', 'parcaEkle', 'firmaEkle', 'parcaAlis', 'parcaCikis', 'disServiseGonder',
-    'disServisDonus', 'faturaGir', 'faturaDosyasiEkle', 'isEmriKapat', 'topluParcaAlis'
+    'disServisDonus', 'faturaGir', 'faturaDosyasiEkle', 'isEmriKapat', 'topluParcaAlis', 'kayitSil', 'isEmriSil'
   ]);
 
   // Ön yüzde sabit gösterilen mesajlar (Bölüm 5.3). Diğer kodlarda servis mesajı gösterilir.

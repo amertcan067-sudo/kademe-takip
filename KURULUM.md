@@ -165,3 +165,17 @@ Rehberde geçen birkaç terim:
 **Yedekler:** Her gece Drive'daki **Kademe Takip Dosyaları/Yedekler** klasörüne `Yedek_YYYY-AA-GG`
 adıyla kopya alınır; 30 günden eskiler çöp kutusuna taşınır. Ayda bir E-Tabloyu
 **Dosya → İndir → Microsoft Excel** ile bilgisayara da indirmeniz önerilir.
+
+## Servis raporundan kayıt silme
+
+Ofis ve Yönetici, **Servis raporu** listesindeki **Sil** düğmesiyle bir iş emrini (bağlı işçilik, parça,
+dış servis ve arıza bildirimi kayıtlarıyla) ya da bir raporun altındaki **Kayıt sil** bölümünden tek bir
+işçilik / parça / dış servis satırını silebilir. Silinen parça çıkışı stoğa geri döner; kapalı iş emrinin
+maliyet toplamları yeniden hesaplanır; dışarıda görünen araç ve iş emri durumu düzeltilir.
+
+- E-Tablo'da satır **kaldırılmaz**, yalnızca içeriği temizlenir (R_ rapor sekmeleri bozulmasın diye).
+- Silinen her kaydın tam hâli **Log** sekmesine yazılır (Islem: `kayitSil` / `isEmriSil`, EskiDeger sütunu);
+  yanlışlıkla silineni oradan bakarak geri girebilirsiniz.
+- Drive'daki fotoğraf ve fatura dosyaları silinmez.
+- Google tarafı için `servis/KayitSil.gs` dosyasını **KayitSil** adıyla ekleyin, `Kod.gs`'yi güncelleyin ve
+  **Dağıt → Dağıtımları yönet → Yeni sürüm** ile dağıtın.

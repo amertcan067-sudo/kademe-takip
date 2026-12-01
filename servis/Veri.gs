@@ -5,7 +5,7 @@
  * Kural: sütunlar her zaman BAŞLIK ADIYLA bulunur; sütun numarası koda yazılmaz.
  */
 
-var SURUM_SERVIS = '1.1.0';
+var SURUM_SERVIS = '1.1.1';
 var TZ = 'Europe/Istanbul';
 
 // Bir çalıştırma boyunca geçerli küçük bellek (her istekte sıfırdan başlar).
