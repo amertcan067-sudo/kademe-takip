@@ -22,6 +22,17 @@ function satirTemizle_(ad, satirNo) {
   var b = basliklar_(ad);
   b.sh.getRange(satirNo, 1, 1, b.sutunSayisi).clearContent();
   delete _kt.tablo[ad];
+  _kt.yazildi = true;
+}
+
+/** Silme sonrası: verilen parçaların güncel stoğunu cevaba ekler (uygulama listesini yerelde günceller). */
+function stokDegiseniBildir_(kodlar) {
+  if (!kodlar.length) return;
+  var stok = stokHesapla_(false);
+  kodlar.forEach(function (kod) {
+    var s = stok[kod] || { stok: 0, ortMaliyet: 0 };
+    degisen_('parcalar', 'parcaKodu', { parcaKodu: kod, stok: s.stok, ortMaliyet: round2_(s.ortMaliyet) });
+  });
 }
 
 /** Kapalı iş emrinde saklanan toplamları güncel kayıtlarla yeniden yazar. */
@@ -68,7 +79,10 @@ function kayitSil(veri, kullanici) {
   var ie = isEmriBul_(kayit.IsEmriNo);
 
   satirTemizle_(tanim.sekme, kayit._satir);
-  if (tanim.sekme === 'ParcaHareketleri') stokOnbellekSil_();
+  if (tanim.sekme === 'ParcaHareketleri') {
+    stokOnbellekSil_();
+    stokDegiseniBildir_([String(kayit.ParcaKodu).trim()]);
+  }
   log_(kullanici, 'kayitSil', tanim.sekme, kayitId, kayit, null);
 
   ie = isEmriBul_(ie.IsEmriNo); // güncel satır
@@ -115,7 +129,11 @@ function isEmriSil(veri, kullanici) {
   bildirim.forEach(function (r) { satirTemizle_('ArizaBildirimleri', r._satir); log_(kullanici, 'isEmriSil', 'ArizaBildirimleri', String(r.BildirimID), r, null); sayilar.bildirim++; });
   satirTemizle_('IsEmirleri', ie._satir);
   log_(kullanici, 'isEmriSil', 'IsEmirleri', no, ie, null);
-  if (parca.length) stokOnbellekSil_();
+  if (parca.length) {
+    stokOnbellekSil_();
+    stokDegiseniBildir_(Object.keys(iadeler));
+  }
+  if (!kapaliMi_(ie)) acikIsEmriFark_(-1);
 
   // Araç: bu iş emri yüzünden "Kademede / Dış serviste" kaldıysa düzelt
   aracDurumunuHesapla_(aracId, no);

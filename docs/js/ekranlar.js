@@ -2134,7 +2134,8 @@
       if (!saatAlan.hidden) v.guncelSaat = f.sayi('guncelSaat');
       const s = await API().cagir('aracEkle', v, { istekId: f.istekId });
       bildir(s.aracId + ' kaydedildi.');
-      (veri().araclar || []).push({
+      // Yeni sunucu kaydı "_degisen" ile döndürür ve api.js listeye ekler; eski sunucuda burada eklenir.
+      if (!s._degisen) (veri().araclar || []).push({
         aracId: s.aracId, plaka: v.plaka.toUpperCase().replace(/\s+/g, ' '), tur: v.tur, sayacTuru: v.sayacTuru,
         guncelKm: v.guncelKm === undefined ? null : v.guncelKm, guncelSaat: v.guncelSaat === undefined ? null : v.guncelSaat,
         sayacTarihi: (v.guncelKm || v.guncelSaat) ? B.bugun() : '', durum: 'Aktif'
@@ -2505,7 +2506,9 @@
       s.yeniParcalar.forEach((p) => {
         adlar[p.parcaKodu] = p.parcaAdi;
         const y = istekSatirlari.find((x) => x.yeniParca && x.yeniParca.parcaAdi === p.parcaAdi);
-        yerel.push({ parcaKodu: p.parcaKodu, parcaAdi: p.parcaAdi, birim: y ? y.yeniParca.birim : '', minStok: 0, stok: 0, ortMaliyet: 0, aktif: 'Evet' });
+        if (!yerel.some((q) => q.parcaKodu === p.parcaKodu)) { // yeni sunucuda api.js zaten ekledi
+          yerel.push({ parcaKodu: p.parcaKodu, parcaAdi: p.parcaAdi, birim: y ? y.yeniParca.birim : '', minStok: 0, stok: 0, ortMaliyet: 0, aktif: 'Evet' });
+        }
       });
       s.hareketler.forEach((x) => { const p = yerel.find((q) => q.parcaKodu === x.parcaKodu); if (p) p.stok = x.yeniStok; });
 
@@ -2549,7 +2552,7 @@
         parcaAdi: f.deger('parcaAdi'), birim: f.deger('birim'), minStok: f.sayi('minStok'),
         kategori: f.deger('kategori'), uyumluAracTurleri: f.deger('uyumluAracTurleri'), rafYeri: f.deger('rafYeri')
       }, { istekId: f.istekId });
-      (veri().parcalar || []).push({ parcaKodu: s.parcaKodu, parcaAdi: f.deger('parcaAdi'), birim: f.deger('birim'), minStok: f.sayi('minStok') || 0, stok: 0, ortMaliyet: 0 });
+      if (!s._degisen) (veri().parcalar || []).push({ parcaKodu: s.parcaKodu, parcaAdi: f.deger('parcaAdi'), birim: f.deger('birim'), minStok: f.sayi('minStok') || 0, stok: 0, ortMaliyet: 0 });
       bildir(s.parcaKodu + ' kodu ile kaydedildi.');
       APP().verileriYenile();
       location.hash = '#/stok';
@@ -2575,7 +2578,7 @@
         firmaAdi: f.deger('firmaAdi'), tur: f.deger('tur'), vergiNo: f.deger('vergiNo'),
         telefon: f.deger('telefon'), adres: f.deger('adres')
       }, { istekId: f.istekId });
-      (veri().firmalar || []).push({ firmaId: s.firmaId, firmaAdi: f.deger('firmaAdi'), tur: f.deger('tur') });
+      if (!s._degisen) (veri().firmalar || []).push({ firmaId: s.firmaId, firmaAdi: f.deger('firmaAdi'), tur: f.deger('tur') });
       Object.values(f.alanlar).forEach((a) => { if (a.input.tagName !== 'SELECT') a.input.value = ''; });
       bildir(s.firmaId + ' kodu ile kaydedildi.');
       APP().verileriYenile();

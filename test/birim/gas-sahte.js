@@ -26,7 +26,9 @@ class SahteSayfa {
     // Google Sheets gibi: yeni sekme 1000 satır; getRange bunun dışına çıkarsa hata; appendRow büyütür.
     this.maxSatir = Math.max(1000, this.v.length);
     this.sayac = { setValues: 0, setValue: 0, appendRow: 0 };
+    this.cagri = null; // ortamKur bağlar: Google'a giden çağrı sayaçları (hız testleri)
   }
+  say(ad) { if (this.cagri) this.cagri[ad]++; }
   getMaxRows() { return this.maxSatir; }
   insertRowsAfter(sonra, adet) { this.maxSatir += adet; }
   getName() { return this.ad; }
@@ -63,6 +65,7 @@ class SahteSayfa {
     const s = this;
     return {
       getValues() {
+        s.say('okuma');
         const out = [];
         for (let i = 0; i < nr; i++) {
           const row = [];
@@ -71,14 +74,16 @@ class SahteSayfa {
         }
         return out;
       },
-      getValue() { return okunan(s.hucre(r, c)); },
+      getValue() { s.say('okuma'); return okunan(s.hucre(r, c)); },
       setValues(dizi) {
         s.sayac.setValues++;
+        s.say('yazma');
         if (dizi.length !== nr || dizi.some((x) => x.length !== nc)) throw new Error('setValues boyutu aralıkla uyuşmuyor');
         dizi.forEach((row, i) => row.forEach((x, j) => s.yaz(r + i, c + j, x)));
         return this;
       },
-      setValue(x) { s.sayac.setValue++; s.yaz(r, c, x); return this; }
+      setValue(x) { s.sayac.setValue++; s.say('yazma'); s.yaz(r, c, x); return this; },
+      clearContent() { s.say('yazma'); for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) s.yaz(r + i, c + j, ''); return this; }
     };
   }
   getDataRange() {
@@ -86,6 +91,7 @@ class SahteSayfa {
   }
   appendRow(satir) {
     this.sayac.appendRow++;
+    this.say('yazma');
     const r = this.getLastRow() + 1;
     if (r > this.maxSatir) this.maxSatir = r;
     satir.forEach((x, j) => this.yaz(r, j + 1, x));
@@ -111,7 +117,8 @@ function utilities() {
       const b = Buffer.from(typeof veri === 'string' ? veri : Buffer.from(veri));
       return { getBytes: () => b };
     },
-    base64Decode(s) { return Buffer.from(s, 'base64'); }
+    base64Decode(s) { return Buffer.from(s, 'base64'); },
+    getUuid() { return require('node:crypto').randomUUID(); }
   };
 }
 
@@ -121,7 +128,9 @@ function utilities() {
  */
 function ortamKur(sekmeler) {
   const sayfalar = {};
-  Object.keys(sekmeler || {}).forEach((ad) => { sayfalar[ad] = new SahteSayfa(ad, sekmeler[ad]); });
+  // Google'a giden çağrılar: her biri gerçekte ağ gidiş-dönüşüdür (hız testleri bunları sayar).
+  const cagri = { ac: 0, okuma: 0, yazma: 0, onbellek: 0, ozellik: 0 };
+  Object.keys(sekmeler || {}).forEach((ad) => { sayfalar[ad] = new SahteSayfa(ad, sekmeler[ad]); sayfalar[ad].cagri = cagri; });
   const ss = {
     getSheetByName: (ad) => sayfalar[ad] || null,
     getId: () => 'test',
@@ -129,28 +138,54 @@ function ortamKur(sekmeler) {
     getSpreadsheetTimeZone: () => 'Europe/Istanbul'
   };
   const onbellek = new Map();
+  const ozellikler = new Map([['SS_ID', 'test']]);
   const ctx = {
     console,
     // .gs kodundaki "instanceof Date" denetimleri sahte Utilities'in Date'leriyle tutarlı olsun diye
     Date,
     SpreadsheetApp: {
-      openById: () => ss,
+      openById: () => { cagri.ac++; return ss; },
       getActiveSpreadsheet: () => ss,
       flush: () => { ctx.flushSayisi++; }
     },
     CacheService: {
       getScriptCache: () => ({
-        get: (k) => (onbellek.has(k) ? onbellek.get(k) : null),
-        put: (k, v) => { onbellek.set(k, String(v)); },
-        remove: (k) => { onbellek.delete(k); },
-        removeAll: (ks) => { ks.forEach((k) => onbellek.delete(k)); }
+        get: (k) => { cagri.onbellek++; return onbellek.has(k) ? onbellek.get(k) : null; },
+        getAll: (ks) => {
+          cagri.onbellek++;
+          const o = {};
+          ks.forEach((k) => { if (onbellek.has(k)) o[k] = onbellek.get(k); });
+          return o;
+        },
+        put: (k, v) => {
+          cagri.onbellek++;
+          if (Buffer.byteLength(String(v)) > 100000) throw new Error('Argument too large: value');
+          onbellek.set(k, String(v));
+        },
+        putAll: (m) => {
+          cagri.onbellek++;
+          Object.keys(m).forEach((k) => {
+            if (Buffer.byteLength(String(m[k])) > 100000) throw new Error('Argument too large: value');
+          });
+          Object.keys(m).forEach((k) => onbellek.set(k, String(m[k])));
+        },
+        remove: (k) => { cagri.onbellek++; onbellek.delete(k); },
+        removeAll: (ks) => { cagri.onbellek++; ks.forEach((k) => onbellek.delete(k)); }
       })
     },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     PropertiesService: {
-      getScriptProperties: () => ({ getProperty: (k) => (k === 'SS_ID' ? 'test' : null), setProperty: () => {} })
+      getScriptProperties: () => ({
+        getProperty: (k) => { cagri.ozellik++; return ozellikler.has(k) ? ozellikler.get(k) : null; },
+        setProperty: (k, v) => { cagri.ozellik++; ozellikler.set(k, String(v)); },
+        deleteProperty: (k) => { cagri.ozellik++; ozellikler.delete(k); }
+      })
     },
     Utilities: utilities(),
+    ContentService: {
+      MimeType: { JSON: 'json' },
+      createTextOutput: (metin) => ({ metin, setMimeType() { return this; } })
+    },
     flushSayisi: 0
   };
   vm.createContext(ctx);
@@ -161,6 +196,20 @@ function ortamKur(sekmeler) {
     .join('\n');
   vm.runInContext(kod, ctx, { filename: 'servis.gs' });
 
+  ctx.cagri = cagri;
+  ctx.onbellek = onbellek;
+  ctx.ozellikler = ozellikler;
+  /** Sayaçları sıfırlar ve her çalıştırmada sıfırlanan belleği (_kt) temizler: yeni bir istek gibi. */
+  ctx.yeniIstek = () => {
+    Object.keys(cagri).forEach((k) => { cagri[k] = 0; });
+    vm.runInContext('_kt.ss = null; _kt.basliklar = {}; _kt.tablo = {};', ctx);
+  };
+  /** doPost üzerinden çağırır (gerçek istek yolu). Döner: {ok, veri | hata} */
+  ctx.istek = (islem, veri, token, istekId) => {
+    ctx.yeniIstek();
+    const c = ctx.doPost({ postData: { contents: JSON.stringify({ islem, veri: veri || {}, token, istekId }) } });
+    return JSON.parse(c.metin);
+  };
   ctx.sayfa = (ad) => sayfalar[ad];
   ctx.sekme = (ad) => sayfalar[ad].getDataRange().getValues();
   ctx.veriSatirSayisi = (ad) => Math.max(sayfalar[ad].getLastRow() - 1, 0);

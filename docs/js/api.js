@@ -83,7 +83,14 @@
       clearTimeout(zamanlayici);
     }
 
-    if (cevap && cevap.ok) return cevap.veri;
+    if (cevap && cevap.ok) {
+      // Yazma cevabındaki değişen kayıtlar yerel veriye işlenir (bütün veri yeniden indirilmez).
+      const v = cevap.veri;
+      if (v && typeof v === 'object' && v._degisen && window.KT_APP && window.KT_APP.degisenUygula) {
+        try { window.KT_APP.degisenUygula(v._degisen); } catch (e) { console.error(e); }
+      }
+      return v;
+    }
 
     const h = (cevap && cevap.hata) || { kod: 'SUNUCU' };
     const mesaj = SABIT_MESAJLAR[h.kod] || h.mesaj || SABIT_MESAJLAR.SUNUCU;

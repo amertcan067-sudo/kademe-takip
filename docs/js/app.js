@@ -54,22 +54,90 @@
     try { localStorage.removeItem(VERI_ANAHTARI); } catch (e) { /* yok say */ }
   }
 
+  // Her yerel güncellemede artar. Tam veri istenirken bir kayıt yapıldıysa gelen cevap o kaydı
+  // içermeyebilir; o cevap kullanılmaz, yenisi istenir (yeni kayıt ekrandan kaybolmasın diye).
+  let yerelNo = 0;
+
   async function baslangicYukle() {
+    const no = yerelNo;
     const v = await API.cagir('baslangicVerisi', {});
+    if (no !== yerelNo && app.durum) {
+      verileriYenile();
+      return app.durum;
+    }
+    const ustDegisti = !app.durum || !app.durum.kullanici || !v.kullanici ||
+      app.durum.kullanici.adSoyad !== v.kullanici.adSoyad || app.durum.kullanici.rol !== v.kullanici.rol;
     app.durum = v;
     veriKaydet(v);
-    ustCiz();
+    if (ustDegisti) ustCiz(); // üst çubuk yalnızca ad/rol değiştiyse yeniden çizilir (açık menü kapanmasın)
     return v;
   }
 
-  /** Kayıttan sonra listeleri (araç, parça, stok…) tazeler. Hata olursa sessiz kalır: kayıt zaten yapılmıştır. */
-  async function verileriYenile() {
+  /**
+   * Yazma cevabındaki "_degisen" kayıtlarını app.durum içindeki listelere işler (api.js çağırır).
+   * Bütün veriyi yeniden indirmek gerekmez. Var olan kayıt YERİNDE güncellenir (ekranların elindeki
+   * nesne aynı kalır); listede yoksa ve eksiksiz bir kayıtsa sona eklenir.
+   */
+  const DEGISEN_LISTELER = [['araclar', 'aracId', 'plaka'], ['parcalar', 'parcaKodu', 'parcaAdi'], ['firmalar', 'firmaId', 'firmaAdi']];
+
+  function degisenUygula(dg) {
+    const d = app.durum;
+    if (!d || !dg || typeof dg !== 'object') return;
+    const maliyetGorur = d.kullanici && (d.kullanici.rol === 'Ofis' || d.kullanici.rol === 'Yonetici');
+    DEGISEN_LISTELER.forEach(([liste, kimlik, tamAlan]) => {
+      if (!Array.isArray(dg[liste])) return;
+      if (!Array.isArray(d[liste])) d[liste] = [];
+      dg[liste].forEach((k) => {
+        if (!k || k[kimlik] === undefined) return;
+        const yeni = Object.assign({}, k);
+        if (liste === 'parcalar' && !maliyetGorur) delete yeni.ortMaliyet;
+        const eski = d[liste].find((x) => x[kimlik] === yeni[kimlik]);
+        if (eski) Object.assign(eski, yeni);
+        else if (tamAlan in yeni) d[liste].push(yeni);
+      });
+    });
+    if (typeof dg.acikIsEmriFark === 'number') {
+      d.acikIsEmriSayisi = Math.max(0, (Number(d.acikIsEmriSayisi) || 0) + dg.acikIsEmriFark);
+    }
+    yerelNo++;
+    veriKaydet(d);
+  }
+
+  /**
+   * Kayıttan sonra tam veriyi ARKA PLANDA tazeler; kullanıcı beklemez, ekran kilitlenmez.
+   * Ekran zaten yerelde güncellenmiştir (degisenUygula); bu yalnızca başka kullanıcıların
+   * değişikliklerini de almak içindir. Art arda kayıtlarda tek istek yapılır.
+   * Hata olursa sessiz kalır: kayıt zaten yapılmıştır.
+   */
+  const YENILEME_GECIKME_MS = 3000;
+  let yenilemeZamanlayici = null;
+  let yenilemeSuruyor = false;
+  let yenilemeBekliyor = false;
+
+  function verileriYenile() {
+    if (yenilemeSuruyor) { yenilemeBekliyor = true; return; }
+    clearTimeout(yenilemeZamanlayici);
+    yenilemeZamanlayici = setTimeout(arkaPlandaYenile, YENILEME_GECIKME_MS);
+  }
+
+  async function arkaPlandaYenile() {
+    yenilemeZamanlayici = null;
+    if (!app.durum || !API.tokenAl()) return;
+    yenilemeSuruyor = true;
     try {
-      return await baslangicYukle();
+      await baslangicYukle();
     } catch (e) {
       console.error('Veriler yenilenemedi', e);
-      return null;
+    } finally {
+      yenilemeSuruyor = false;
+      if (yenilemeBekliyor) { yenilemeBekliyor = false; verileriYenile(); }
     }
+  }
+
+  function yenilemeIptal() {
+    clearTimeout(yenilemeZamanlayici);
+    yenilemeZamanlayici = null;
+    yenilemeBekliyor = false;
   }
 
   async function girisYapildi() {
@@ -79,6 +147,7 @@
   }
 
   function oturumBitti() {
+    yenilemeIptal();
     app.durum = null;
     API.tokenSil();
     veriSil();
@@ -90,6 +159,7 @@
 
   async function cikisYap() {
     try { await API.cagir('cikis', {}); } catch (e) { /* çevrimdışı olabilir; yerelde yine çıkılır */ }
+    yenilemeIptal();
     API.tokenSil();
     veriSil();
     app.durum = null;
@@ -378,7 +448,7 @@
   }
 
   window.KT_APP = Object.assign(app, {
-    verileriYenile, girisYapildi, oturumBitti, yenidenCiz, kurulumBilgisi, iosKartiKapat, uygulamayiYukle
+    verileriYenile, degisenUygula, girisYapildi, oturumBitti, yenidenCiz, kurulumBilgisi, iosKartiKapat, uygulamayiYukle
   });
 
   basla();

@@ -124,6 +124,7 @@ function kurulum() {
   }
 
   onbellekSil_(['parametreler', 'listeler', 'araclar', 'firmalar', 'parcalar', 'stok', 'kullanicilar']);
+  baslangicOnbellekSil_();
   rapor.push('', eksikler.length ? 'Kurulum EKSİKLERLE bitti.' : 'Kurulum tamamlandı.');
   mesajGoster_(rapor.join('\n'));
 }

@@ -166,6 +166,10 @@ function sayacYaz_(arac, sayac, kaynak, kullanici) {
   if (sayac.saat !== null) d.GuncelSaat = sayac.saat;
   guncelle_('Araclar', arac._satir, d);
   onbellekSil_(['araclar']);
+  var yama = { aracId: String(arac.AracID).trim(), sayacTarihi: tarihMetni_(simdi) };
+  if (sayac.km !== null) yama.guncelKm = sayac.km;
+  if (sayac.saat !== null) yama.guncelSaat = sayac.saat;
+  degisen_('araclar', 'aracId', yama);
 }
 
 /* ================================================================== */
@@ -177,6 +181,7 @@ function aracDurumuYaz_(aracId, yeniDurum) {
   if (!arac || String(arac.Durum) === 'Pasif' || String(arac.Durum) === yeniDurum) return;
   guncelle_('Araclar', arac._satir, { Durum: yeniDurum });
   onbellekSil_(['araclar']);
+  degisen_('araclar', 'aracId', { aracId: String(arac.AracID).trim(), durum: yeniDurum });
 }
 
 /** isEmriKapat / iptal sonrası: başka açık iş emri yoksa Aktif, varsa Kademede (biri DisServiste ise DisServiste). */
@@ -197,8 +202,34 @@ function aracDurumunuHesapla_(aracId, haricIsEmriNo) {
 /* Başlangıç verisi                                                   */
 /* ================================================================== */
 
+/**
+ * Kullanıcıya özel olmayan bölüm (araçlar, firmalar, parçalar…) 300 sn önbellekte tutulur ve her
+ * yazma işleminde geçersiz kılınır (Kod.gs → baslangicOnbellekSil_). Ortalama maliyet yalnızca
+ * Ofis/Yönetici'ye gittiği için iki ayrı kayıt vardır: bv_oy ve bv_k.
+ * Önbellek doluyken e-tablo hiç açılmaz.
+ */
 function baslangicVerisi(veri, kullanici) {
   var oy = ofisMi_(kullanici);
+  var anahtar = oy ? 'bv_oy' : 'bv_k';
+  var c = buyukOnbellekAl_(anahtar);
+  var o = c.deger;
+  if (!o) {
+    o = baslangicOrtak_(oy);
+    buyukOnbellekKoy_(anahtar, o, 300, c.surum);
+  }
+  return {
+    kullanici: { kullaniciAdi: kullanici.kullaniciAdi, adSoyad: kullanici.adSoyad, rol: kullanici.rol },
+    araclar: o.araclar,
+    firmalar: o.firmalar,
+    parcalar: o.parcalar,
+    acikIsEmriSayisi: o.acikIsEmriSayisi,
+    listeler: o.listeler,
+    parametreler: o.parametreler
+  };
+}
+
+/** Başlangıç verisinin sayfalardan hesaplanan (kullanıcıdan bağımsız) bölümü. */
+function baslangicOrtak_(oy) {
   var stok = stokHesapla_(true);
   var parcalar = parcaListesi_()
     .filter(function (p) { return p.aktif === 'Evet'; })
@@ -212,7 +243,6 @@ function baslangicVerisi(veri, kullanici) {
     return String(r.IsEmriNo).trim() !== '' && KAPALI_DURUMLAR.indexOf(String(r.Durum)) < 0;
   }).length;
   return {
-    kullanici: { kullaniciAdi: kullanici.kullaniciAdi, adSoyad: kullanici.adSoyad, rol: kullanici.rol },
     araclar: aracListesi_(),
     firmalar: firmaListesi_(),
     parcalar: parcalar,
@@ -293,6 +323,11 @@ function aracEkle(veri, kullanici) {
     });
   }
   onbellekSil_(['araclar']);
+  degisen_('araclar', 'aracId', {
+    aracId: aracId, plaka: plaka, tur: tur, sayacTuru: sayacTuru,
+    guncelKm: guncelKm, guncelSaat: guncelSaat,
+    sayacTarihi: tarihMetni_(kayit.SayacTarihi), durum: 'Aktif'
+  });
   log_(kullanici, 'aracEkle', 'Araclar', aracId, null, kayit);
   return { aracId: aracId };
 }
@@ -349,6 +384,12 @@ function aracGuncelle(veri, kullanici) {
   if (!Object.keys(d).length) return { aracId: arac.AracID };
   var eskiDegerler = guncelle_('Araclar', arac._satir, d);
   onbellekSil_(['araclar']);
+  var yama = { aracId: String(arac.AracID).trim() };
+  if ('Plaka' in d) yama.plaka = d.Plaka;
+  if ('Tur' in d) yama.tur = d.Tur;
+  if ('SayacTuru' in d) yama.sayacTuru = d.SayacTuru;
+  if ('Durum' in d) yama.durum = d.Durum;
+  degisen_('araclar', 'aracId', yama);
   log_(kullanici, 'aracGuncelle', 'Araclar', arac.AracID, eskiDegerler, d);
   return { aracId: arac.AracID };
 }
@@ -475,6 +516,7 @@ function isEmriAc(veri, kullanici) {
   // Bölüm 8.2: araç Kademede (araç DisServiste ise değişmez)
   if (String(arac.Durum) !== 'DisServiste') aracDurumuYaz_(aracId, 'Kademede');
 
+  acikIsEmriFark_(1);
   log_(kullanici, 'isEmriAc', 'IsEmirleri', isEmriNo, null, kayit);
   return { isEmriNo: isEmriNo };
 }
@@ -621,7 +663,10 @@ function isEmriGuncelle(veri, kullanici) {
 
   if (!Object.keys(d).length) return { isEmriNo: String(ie.IsEmriNo), durum: mevcut };
   var eski = guncelle_('IsEmirleri', ie._satir, d);
-  if (d.Durum === 'Iptal') aracDurumunuHesapla_(String(ie.AracID).trim(), String(ie.IsEmriNo));
+  if (d.Durum === 'Iptal') {
+    aracDurumunuHesapla_(String(ie.AracID).trim(), String(ie.IsEmriNo));
+    acikIsEmriFark_(-1);
+  }
   log_(kullanici, 'isEmriGuncelle', 'IsEmirleri', String(ie.IsEmriNo), eski, d);
   return { isEmriNo: String(ie.IsEmriNo), durum: d.Durum || mevcut };
 }
@@ -685,6 +730,9 @@ function parcaEkle(veri, kullanici) {
   };
   ekle_('Parcalar', kayit);
   onbellekSil_(['parcalar']);
+  degisen_('parcalar', 'parcaKodu', {
+    parcaKodu: parcaKodu, parcaAdi: parcaAdi, birim: birim, minStok: Number(kayit.MinStok) || 0, stok: 0, ortMaliyet: 0
+  });
   log_(kullanici, 'parcaEkle', 'Parcalar', parcaKodu, null, kayit);
   return { parcaKodu: parcaKodu };
 }
@@ -715,6 +763,7 @@ function firmaEkle(veri, kullanici) {
   };
   ekle_('Firmalar', kayit);
   onbellekSil_(['firmalar']);
+  degisen_('firmalar', 'firmaId', { firmaId: firmaId, firmaAdi: firmaAdi, tur: tur });
   log_(kullanici, 'firmaEkle', 'Firmalar', firmaId, null, kayit);
   return { firmaId: firmaId };
 }
@@ -756,6 +805,7 @@ function parcaAlis(veri, kullanici) {
   log_(kullanici, 'parcaAlis', 'ParcaHareketleri', hareketId, null, kayit);
 
   var s = stokHesapla_(false)[kod] || { stok: 0, ortMaliyet: 0 };
+  degisen_('parcalar', 'parcaKodu', { parcaKodu: kod.trim(), stok: s.stok, ortMaliyet: round2_(s.ortMaliyet) });
   return { hareketId: hareketId, yeniStok: s.stok, yeniOrtMaliyet: round2_(s.ortMaliyet) };
 }
 
@@ -790,7 +840,9 @@ function parcaCikis(veri, kullanici) {
   ekle_('ParcaHareketleri', kayit);
   stokOnbellekSil_();
   log_(kullanici, 'parcaCikis', 'ParcaHareketleri', hareketId, null, kayit);
-  return { hareketId: hareketId, birimMaliyet: birimMaliyet, tutar: tutar, kalanStok: Math.round((s.stok - miktar) * 10000) / 10000 };
+  var kalanStok = Math.round((s.stok - miktar) * 10000) / 10000;
+  degisen_('parcalar', 'parcaKodu', { parcaKodu: kod.trim(), stok: kalanStok });
+  return { hareketId: hareketId, birimMaliyet: birimMaliyet, tutar: tutar, kalanStok: kalanStok };
 }
 
 function stokListe(veri, kullanici) {
@@ -1058,6 +1110,7 @@ function isEmriKapat(veri, kullanici) {
   };
   var eski = guncelle_('IsEmirleri', ie._satir, d);
   aracDurumunuHesapla_(String(arac.AracID), no);
+  acikIsEmriFark_(-1);
   log_(kullanici, 'isEmriKapat', 'IsEmirleri', no, eski, d);
   return { maliyet: m };
 }

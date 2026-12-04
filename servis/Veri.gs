@@ -5,12 +5,14 @@
  * Kural: sütunlar her zaman BAŞLIK ADIYLA bulunur; sütun numarası koda yazılmaz.
  */
 
-var SURUM_SERVIS = '1.1.1';
+var SURUM_SERVIS = '1.2.0';
 var TZ = 'Europe/Istanbul';
 
 // Bir çalıştırma boyunca geçerli küçük bellek (her istekte sıfırdan başlar).
 // tablo: aynı istekte bir sekme bir kez okunur (hız için); o sekmeye yazılınca silinir.
-var _kt = { ss: null, basliklar: {}, tablo: {} };
+// yazildi: bu istekte bir sayfaya yazıldı mı (başlangıç verisi önbelleği o zaman geçersiz kılınır).
+// degisen: yazma işleminin değiştirdiği kayıtlar; cevaba "_degisen" olarak eklenir (bkz. degisen_).
+var _kt = { ss: null, basliklar: {}, tablo: {}, yazildi: false, degisen: null };
 
 /* ------------------------------------------------------------------ */
 /* Hatalar                                                             */
@@ -82,6 +84,7 @@ function ekSutunlariHazirla_(ad) {
   var gereken = bas + eksik.length - 1;
   if (b.sh.getMaxColumns() < gereken) b.sh.insertColumnsAfter(b.sh.getMaxColumns(), gereken - b.sh.getMaxColumns());
   b.sh.getRange(1, bas, 1, eksik.length).setValues([eksik]);
+  _kt.yazildi = true;
   delete _kt.basliklar[ad];
   delete _kt.tablo[ad];
   return eksik;
@@ -192,6 +195,7 @@ function hucreDegeri_(v) {
 function ekle_(ad, kayit) {
   var b = basliklar_(ad);
   delete _kt.tablo[ad];
+  _kt.yazildi = true;
   var satir = [];
   for (var i = 0; i < b.sutunSayisi; i++) satir.push('');
   Object.keys(kayit).forEach(function (k) {
@@ -208,6 +212,7 @@ function topluEkle_(ad, kayitlar) {
   if (!kayitlar || !kayitlar.length) return;
   var b = basliklar_(ad);
   delete _kt.tablo[ad];
+  _kt.yazildi = true;
   satirYeriAc_(ad, kayitlar.length);
   var satirlar = kayitlar.map(function (kayit) {
     var satir = [];
@@ -230,17 +235,33 @@ function satirYeriAc_(ad, adet) {
   if (eksik > 0) sh.insertRowsAfter(sh.getMaxRows(), eksik);
 }
 
-/** Bir satırda yalnızca verilen sütunları değiştirir. Döner: değişen alanların eski değerleri. */
+/**
+ * Bir satırda yalnızca verilen sütunları değiştirir. Döner: değişen alanların eski değerleri.
+ * Yan yana duran sütunlar TEK setValues ile yazılır (her hücre için ayrı çağrı yapılmaz);
+ * değişmeyen hücrelere (ve varsa formüllere) dokunulmaz.
+ */
 function guncelle_(ad, satirNo, degisiklik) {
   var b = basliklar_(ad);
   delete _kt.tablo[ad];
+  _kt.yazildi = true;
   var mevcut = b.sh.getRange(satirNo, 1, 1, b.sutunSayisi).getValues()[0];
   var eski = {};
+  var yeni = [];
   Object.keys(degisiklik).forEach(function (k) {
     var i = sutunNo_(ad, k);
     eski[k] = mevcut[i];
-    b.sh.getRange(satirNo, i + 1).setValue(hucreDegeri_(degisiklik[k]));
+    yeni.push({ i: i, v: hucreDegeri_(degisiklik[k]) });
   });
+  yeni.sort(function (x, y) { return x.i - y.i; });
+  var bas = 0;
+  while (bas < yeni.length) {
+    var son = bas;
+    while (son + 1 < yeni.length && yeni[son + 1].i === yeni[son].i + 1) son++;
+    var degerler = [];
+    for (var j = bas; j <= son; j++) degerler.push(yeni[j].v);
+    b.sh.getRange(satirNo, yeni[bas].i + 1, 1, degerler.length).setValues([degerler]);
+    bas = son + 1;
+  }
   return eski;
 }
 
@@ -266,19 +287,16 @@ function kilitle_(fn) {
 
 /** A sütunundaki aynı önekli en büyük sayı + 1, sıfırla doldurulmuş. Ör. yeniNo_('Iscilik','I-',6) → I-000001 */
 function yeniNo_(ad, onek, hane) {
-  var b = basliklar_(ad);
-  var son = b.sh.getLastRow();
+  // Sekme bu istekte zaten okunmuşsa (çoğu işlemde öyle) yeniden okunmaz; okunmamışsa tek okuma.
+  var t = tablo_(ad);
   var enBuyuk = 0;
-  if (son >= 2) {
-    var a = b.sh.getRange(2, 1, son - 1, 1).getValues();
-    for (var i = 0; i < a.length; i++) {
-      var s = String(a[i][0]).trim();
-      if (s.indexOf(onek) === 0) {
-        var kalan = s.substring(onek.length);
-        if (/^\d+$/.test(kalan)) {
-          var n = parseInt(kalan, 10);
-          if (n > enBuyuk) enBuyuk = n;
-        }
+  for (var i = 0; i < t.length; i++) {
+    var s = String(t[i][0]).trim();
+    if (s.indexOf(onek) === 0) {
+      var kalan = s.substring(onek.length);
+      if (/^\d+$/.test(kalan)) {
+        var n = parseInt(kalan, 10);
+        if (n > enBuyuk) enBuyuk = n;
       }
     }
   }
@@ -311,6 +329,112 @@ function onbellekKoy_(anahtar, deger, sure) {
 
 function onbellekSil_(anahtarlar) {
   CacheService.getScriptCache().removeAll(anahtarlar);
+}
+
+/* ------------------------------------------------------------------ */
+/* Büyük değer önbelleği (parçalı) – başlangıç verisi                  */
+/* ------------------------------------------------------------------ */
+
+// CacheService tek değerde en çok 100 KB tutar. Türkçe harfler UTF-8'de 2-3 bayt olduğundan
+// parça boyu 30.000 KARAKTER seçildi (en kötü durumda 90 KB). En çok 16 parça (480.000 karakter).
+var BV_PARCA_BOYU = 30000;
+var BV_EN_COK_PARCA = 16;
+// Her yazmada değişen sürüm damgası. Önbellekteki başlangıç verisi, damgası güncel değilse kullanılmaz.
+var BV_SURUM_ANAHTARI = 'bv_surum';
+
+function buyukAnahtarlar_(anahtar) {
+  var a = [BV_SURUM_ANAHTARI, anahtar];
+  for (var i = 0; i < BV_EN_COK_PARCA; i++) a.push(anahtar + '_' + i);
+  return a;
+}
+
+/**
+ * Parçalı değeri TEK çağrıyla (getAll) okur.
+ * Döner: { deger: nesne | null, surum: o andaki sürüm damgası } – surum, buyukOnbellekKoy_'a geri verilir.
+ */
+function buyukOnbellekAl_(anahtar) {
+  var m = CacheService.getScriptCache().getAll(buyukAnahtarlar_(anahtar)) || {};
+  var surum = m[BV_SURUM_ANAHTARI] || '0';
+  var sonuc = { deger: null, surum: surum };
+  var ust = m[anahtar];
+  if (!ust) return sonuc;
+  try {
+    var u = JSON.parse(ust); // {s: sürüm, n: parça sayısı, b: toplam karakter}
+    if (u.s !== surum) return sonuc; // arada bir yazma oldu: eski veri
+    var metin = '';
+    for (var i = 0; i < u.n; i++) {
+      var p = m[anahtar + '_' + i];
+      if (typeof p !== 'string') return sonuc; // parça düşmüş
+      metin += p;
+    }
+    if (metin.length !== u.b) return sonuc;
+    sonuc.deger = JSON.parse(metin);
+  } catch (e) {
+    sonuc.deger = null;
+  }
+  return sonuc;
+}
+
+/**
+ * Değeri 30.000 karakterlik parçalara bölüp TEK çağrıyla (putAll) yazar. 16 parçayı aşarsa önbelleğe almaz.
+ * surum: okuma anındaki damga. Hesap sırasında başka bir istek yazdıysa damga değişmiştir;
+ * bu kayıt okunurken eski sayılır (bayat veri önbellekte kalmaz).
+ */
+function buyukOnbellekKoy_(anahtar, deger, sure, surum) {
+  try {
+    var metin = JSON.stringify(deger);
+    var n = Math.ceil(metin.length / BV_PARCA_BOYU);
+    if (n > BV_EN_COK_PARCA) return false;
+    var m = {};
+    m[anahtar] = JSON.stringify({ s: surum || '0', n: n, b: metin.length });
+    for (var i = 0; i < n; i++) m[anahtar + '_' + i] = metin.substr(i * BV_PARCA_BOYU, BV_PARCA_BOYU);
+    CacheService.getScriptCache().putAll(m, sure);
+    return true;
+  } catch (e) {
+    console.error('Başlangıç verisi önbelleğe alınamadı: ' + e);
+    return false;
+  }
+}
+
+/** Başlangıç verisi önbelleğini geçersiz kılar (her yazmadan sonra; Kod.gs çağırır). */
+function baslangicOnbellekSil_() {
+  var c = CacheService.getScriptCache();
+  try {
+    c.put(BV_SURUM_ANAHTARI, Utilities.getUuid(), 21600);
+  } catch (e) {
+    // Damga yazılamadıysa kayıtların kendisini sil
+    console.error(e);
+    c.removeAll(buyukAnahtarlar_('bv_oy').concat(buyukAnahtarlar_('bv_k')));
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Değişen kayıtlar (yazma cevabına eklenir)                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Yazma işlemleri, değiştirdikleri kaydı başlangıç verisindeki biçimiyle buraya bildirir.
+ * Kod.gs bunu cevaba "_degisen" olarak ekler; uygulama bütün veriyi yeniden indirmek yerine
+ * kendi listesinde yalnızca bu kayıtları günceller.
+ *   liste : 'araclar' | 'parcalar' | 'firmalar'      kimlik: 'aracId' | 'parcaKodu' | 'firmaId'
+ *   kayit : yeni kayıtta bütün alanlar; güncellemede yalnızca değişen alanlar (+ kimlik)
+ */
+function degisen_(liste, kimlik, kayit) {
+  var d = _kt.degisen || (_kt.degisen = {});
+  var l = d[liste] || (d[liste] = []);
+  for (var i = 0; i < l.length; i++) {
+    if (l[i][kimlik] === kayit[kimlik]) {
+      Object.keys(kayit).forEach(function (k) { l[i][k] = kayit[k]; });
+      return;
+    }
+  }
+  l.push(kayit);
+}
+
+/** Açık iş emri sayısındaki değişim (+1: açıldı, −1: kapandı / iptal / silindi). */
+function acikIsEmriFark_(n) {
+  var d = _kt.degisen || (_kt.degisen = {});
+  d.acikIsEmriFark = (d.acikIsEmriFark || 0) + n;
 }
 
 /* ------------------------------------------------------------------ */

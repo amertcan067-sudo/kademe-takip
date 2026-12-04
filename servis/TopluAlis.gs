@@ -120,6 +120,15 @@ function topluParcaAlis(veri, kullanici) {
     });
 
   var stok = stokHesapla_(false);
+  yeniKartlar.forEach(function (k) {
+    degisen_('parcalar', 'parcaKodu', {
+      parcaKodu: k.ParcaKodu, parcaAdi: k.ParcaAdi, birim: k.Birim, minStok: 0, stok: 0, ortMaliyet: 0
+    });
+  });
+  hareketler.forEach(function (h) {
+    var s = stok[h.ParcaKodu] || { stok: 0, ortMaliyet: 0 };
+    degisen_('parcalar', 'parcaKodu', { parcaKodu: h.ParcaKodu, stok: s.stok, ortMaliyet: round2_(s.ortMaliyet) });
+  });
   return {
     hareketler: hareketler.map(function (h) {
       return { hareketId: h.HareketID, parcaKodu: h.ParcaKodu, yeniStok: (stok[h.ParcaKodu] || { stok: 0 }).stok };

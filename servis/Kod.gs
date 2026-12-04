@@ -91,8 +91,20 @@ function islemYap_(istek) {
     var anahtar = 'ist_' + istekId;
     var onceki = cache.get(anahtar);
     if (onceki) return JSON.parse(onceki);
-    var sonuc = tanim.fn(veri, kullanici, istek);
+    _kt.yazildi = false;
+    _kt.degisen = null;
+    var sonuc;
+    try {
+      sonuc = tanim.fn(veri, kullanici, istek);
+    } finally {
+      // Sayfaya yazıldıysa (işlem yarıda hata verse bile) önbellekteki başlangıç verisi artık eskidir.
+      if (_kt.yazildi) {
+        try { baslangicOnbellekSil_(); } catch (e) { console.error(e); }
+      }
+    }
     if (sonuc === undefined) sonuc = {};
+    // Değişen kayıtlar: uygulama bütün veriyi yeniden indirmeden kendi listesini günceller.
+    if (_kt.degisen && sonuc && typeof sonuc === 'object' && !Array.isArray(sonuc)) sonuc._degisen = _kt.degisen;
     try {
       cache.put(anahtar, JSON.stringify(sonuc), 21600);
     } catch (e) {

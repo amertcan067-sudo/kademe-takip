@@ -1,11 +1,16 @@
 /**
  * Oturum.gs – PIN ile giriş, çıkış, oturum anahtarı (token), hatalı PIN sınırı, yetki.
  *
- * Token ScriptProperties'te 'tok_'+token anahtarıyla {k: kullaniciAdi, s: bitişZamanıMs} olarak tutulur.
+ * Token ScriptProperties'te 'tok_'+token anahtarıyla {k: kullaniciAdi, s: bitişZamanıMs} olarak tutulur
+ * (kalıcı kayıt). Hız için aynı kayıt CacheService'te de durur: her istekte token ve kullanıcı listesi
+ * TEK önbellek çağrısıyla okunur; ScriptProperties'e yalnızca önbellekte yoksa (en çok 6 saatte bir) bakılır.
  * Session.getActiveUser() KULLANILMAZ.
  */
 
 var ROL_KISA = { KademeSorumlusu: 'K', Ofis: 'O', Yonetici: 'Y' };
+
+// Token kaydının önbellekte kalma süresi (CacheService en çok 6 saat tutar).
+var TOKEN_ONBELLEK_SN = 21600;
 
 var GIRIS_HATASI = 'Kullanıcı adı veya PIN hatalı.';
 var OTURUM_MESAJI = 'Oturum süresi doldu. Lütfen tekrar giriş yapın.';
@@ -42,7 +47,9 @@ function giris(veri) {
   var gun = Number(parametre_('OturumGun', 30)) || 30;
   var bitis = Date.now() + gun * 24 * 60 * 60 * 1000;
   var token = Utilities.getUuid();
-  PropertiesService.getScriptProperties().setProperty('tok_' + token, JSON.stringify({ k: kullaniciAdi, s: bitis }));
+  var kayit = JSON.stringify({ k: kullaniciAdi, s: bitis });
+  PropertiesService.getScriptProperties().setProperty('tok_' + token, kayit);
+  try { cache.put('tok_' + token, kayit, TOKEN_ONBELLEK_SN); } catch (e) { console.error(e); }
 
   return {
     token: token,
@@ -57,7 +64,10 @@ function giris(veri) {
 
 function cikis(veri, kullanici, istek) {
   var token = String((istek && istek.token) || '');
-  if (token) PropertiesService.getScriptProperties().deleteProperty('tok_' + token);
+  if (token) {
+    PropertiesService.getScriptProperties().deleteProperty('tok_' + token);
+    CacheService.getScriptCache().remove('tok_' + token);
+  }
   return {};
 }
 
@@ -67,16 +77,29 @@ function cikis(veri, kullanici, istek) {
  */
 function oturumKontrol_(token) {
   if (!token || typeof token !== 'string' || token.length > 64) throw ktHata_('OTURUM_YOK', OTURUM_MESAJI);
-  var props = PropertiesService.getScriptProperties();
-  var ham = props.getProperty('tok_' + token);
-  if (!ham) throw ktHata_('OTURUM_YOK', OTURUM_MESAJI);
+  var anahtar = 'tok_' + token;
+  var cache = CacheService.getScriptCache();
+  // Token kaydı ve kullanıcı listesi tek çağrıda
+  var m = cache.getAll([anahtar, 'kullanicilar']) || {};
+  var ham = m[anahtar];
+  var onbellekten = !!ham;
+  if (!ham) {
+    ham = PropertiesService.getScriptProperties().getProperty(anahtar);
+    if (!ham) throw ktHata_('OTURUM_YOK', OTURUM_MESAJI);
+  }
   var t;
   try { t = JSON.parse(ham); } catch (e) { t = null; }
   if (!t || !t.k || !(t.s > Date.now())) {
-    props.deleteProperty('tok_' + token);
+    PropertiesService.getScriptProperties().deleteProperty(anahtar);
+    cache.remove(anahtar);
     throw ktHata_('OTURUM_YOK', OTURUM_MESAJI);
   }
-  var k = kullanicilar_()[t.k];
+  if (!onbellekten) {
+    try { cache.put(anahtar, ham, TOKEN_ONBELLEK_SN); } catch (e) { console.error(e); }
+  }
+  var liste = null;
+  if (m.kullanicilar) { try { liste = JSON.parse(m.kullanicilar); } catch (e) { liste = null; } }
+  var k = (liste || kullanicilar_())[t.k];
   if (!k || k.aktif !== 'Evet' || !ROL_KISA[k.rol]) throw ktHata_('OTURUM_YOK', OTURUM_MESAJI);
   return { kullaniciAdi: k.kullaniciAdi, adSoyad: k.adSoyad, rol: k.rol, rolKisa: ROL_KISA[k.rol] };
 }
@@ -103,7 +126,11 @@ function tokenTemizle_() {
     if (k.indexOf('tok_') !== 0) return;
     var t = null;
     try { t = JSON.parse(hepsi[k]); } catch (e) { t = null; }
-    if (!t || !(t.s > simdi)) { props.deleteProperty(k); silinen++; }
+    if (!t || !(t.s > simdi)) {
+      props.deleteProperty(k);
+      try { CacheService.getScriptCache().remove(k); } catch (e) { console.error(e); }
+      silinen++;
+    }
   });
   return silinen;
 }
